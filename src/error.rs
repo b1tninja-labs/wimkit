@@ -32,6 +32,12 @@ pub enum Error {
     ResourceTooLarge,
     /// A lookup table length is not a whole number of entries (`wim.lookup.table`).
     LookupLengthNotWholeEntries,
+    /// The chunk table needs more bytes than were supplied (`wim.res.chunktable`).
+    ChunkTableTruncated,
+    /// A chunk-table offset is below the one before it (`wim.res.chunktable`).
+    ChunkOffsetsDecrease,
+    /// A chunk-table offset lies past the end of the resource's chunk data (`wim.res.chunktable`).
+    ChunkOffsetPastResource,
 }
 
 impl fmt::Display for Error {
@@ -57,6 +63,9 @@ impl fmt::Display for Error {
             Self::LookupLengthNotWholeEntries => {
                 "lookup table length is not a whole number of entries"
             }
+            Self::ChunkTableTruncated => "chunk table is longer than the bytes supplied",
+            Self::ChunkOffsetsDecrease => "a chunk offset is below the one before it",
+            Self::ChunkOffsetPastResource => "a chunk offset lies past the end of the resource",
         };
         f.write_str(text)
     }
