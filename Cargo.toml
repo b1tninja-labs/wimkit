@@ -16,7 +16,6 @@ include = [
     "docs/layout.md", "docs/msrv.md", "docs/sources.md", "docs/publishing.md",
     "clippy.toml", "rustfmt.toml", "rust-toolchain.toml",
 ]
-publish = false # remove once the name is confirmed free: python names.py --crates wimkit
 
 [lints.rust]
 unsafe_code = "forbid"
