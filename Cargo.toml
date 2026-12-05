@@ -9,8 +9,13 @@ readme = "README.md"
 repository = "https://github.com/b1tninja-labs/wimkit"
 keywords = ["wim", "windows", "imaging", "parser", "no-std"]
 categories = ["parser-implementations", "no-std", "filesystem"]
-# Nothing that is not source, tests, docs or licence ships: no captured images, no editor or agent folders.
-exclude = [".claude/", "target/", "*.wim", "*.swm", "*.esd", "*.vhd", "*.vhdx", "*.log", "*.out", "wimkit-cli/"]
+# An allow-list, so nothing new ships by accident: no captured image, no editor or agent folder, no CI file. Not shipped:
+# agent instructions (AGENTS.md), CONTRIBUTING.md and the workflow files. README.md must ship: the crate docs include it.
+include = [
+    "src/**", "tests/**", "README.md", "CHANGELOG.md", "LICENSE", "PLAN.md", "ROADMAP.md",
+    "docs/layout.md", "docs/msrv.md", "docs/sources.md", "docs/publishing.md",
+    "clippy.toml", "rustfmt.toml", "rust-toolchain.toml",
+]
 publish = false # remove once the name is confirmed free: python names.py --crates wimkit
 
 [lints.rust]

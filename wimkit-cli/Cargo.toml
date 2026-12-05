@@ -9,6 +9,8 @@ repository = "https://github.com/b1tninja-labs/wimkit"
 readme = "README.md"
 keywords = ["wim", "windows", "imaging", "cli", "inspector"]
 categories = ["command-line-utilities", "filesystem"]
+# An allow-list, so nothing new ships by accident.
+include = ["src/**", "tests/**", "README.md"]
 publish = false
 
 [[bin]]
@@ -16,7 +18,7 @@ name = "wimkit-cli"
 path = "src/main.rs"
 
 [dependencies]
-wimkit = { path = ".." }
+wimkit = { path = "..", version = "0.1.0" }
 
 # The library keeps `unsafe` forbidden and does no I/O; this crate does the file I/O so the library does not have to.
 [lints.rust]
