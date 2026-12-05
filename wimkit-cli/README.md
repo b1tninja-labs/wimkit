@@ -1,6 +1,6 @@
 # wimkit-cli
 
-Read-only command-line inspector for Windows Imaging (WIM) files, built on [`wimkit`](../README.md). No dependency of
+Read-only command-line inspector for Windows Imaging (WIM) files, built on [`wimkit`](https://github.com/b1tninja-labs/wimkit). No dependency of
 any kind; the library does no I/O and this tool does the file reading.
 
 ```text
