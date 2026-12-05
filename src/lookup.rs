@@ -81,3 +81,40 @@ impl<'a> LookupTable<'a> {
         (0..self.len()).filter_map(|i| self.get(i))
     }
 }
+
+impl LookupTable<'_> {
+    /// Entries that describe image metadata: the metadata flag set and the free flag clear. One per image
+    /// (`wim.lookup.metadata`); their order being image order is an unverified assumption.
+    pub fn metadata_entries(&self) -> impl Iterator<Item = LookupEntry> + '_ {
+        self.iter()
+            .filter(|e| e.resource.is_metadata() && e.resource.flags() & ResourceHeader::FREE == 0)
+    }
+
+    /// Check that the number of metadata entries equals the header's image count.
+    ///
+    /// # Errors
+    /// [`Error::MetadataCountMismatch`] when they differ.
+    pub fn check_image_count(&self, image_count: u32) -> Result<(), Error> {
+        let have = self.metadata_entries().count();
+        if u64::try_from(have).is_ok_and(|n| n == u64::from(image_count)) {
+            Ok(())
+        } else {
+            Err(Error::MetadataCountMismatch)
+        }
+    }
+
+    /// Find a data resource (not metadata, not free) by its SHA-1. When the table lists a hash twice the first
+    /// entry wins, a rule of this crate (the paper is silent); an absent hash is an error, never an empty file.
+    ///
+    /// # Errors
+    /// [`Error::HashNotFound`] when no entry matches.
+    pub fn find_by_hash(&self, hash: &[u8; 20]) -> Result<LookupEntry, Error> {
+        self.iter()
+            .find(|e| {
+                &e.hash == hash
+                    && !e.resource.is_metadata()
+                    && e.resource.flags() & ResourceHeader::FREE == 0
+            })
+            .ok_or(Error::HashNotFound)
+    }
+}

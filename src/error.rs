@@ -76,6 +76,16 @@ pub enum Error {
     XmlMalformed,
     /// An XML number is empty, has a bad digit, or does not fit (`wim.xml`).
     XmlBadNumber,
+    /// The lookup table has a different number of metadata entries than the header's image count (`wim.lookup.metadata`).
+    MetadataCountMismatch,
+    /// No lookup entry has the requested hash (`wim.lookup.hash`).
+    HashNotFound,
+    /// The resource is compressed; this crate reads only uncompressed resources (`wim.res.uncompressed`).
+    CompressedResource,
+    /// An uncompressed resource's stored size differs from its original size (`wim.res.uncompressed`).
+    ResourceSizeMismatch,
+    /// The resource's bytes do not hash to the expected SHA-1 (`wim.res.uncompressed`).
+    ResourceHashMismatch,
 }
 
 impl fmt::Display for Error {
@@ -127,6 +137,11 @@ impl fmt::Display for Error {
             Self::XmlUnsupportedMarkup => "XML data has unsupported markup",
             Self::XmlMalformed => "XML data is not well formed",
             Self::XmlBadNumber => "an XML number is malformed or too large",
+            Self::MetadataCountMismatch => "metadata entries differ from the image count",
+            Self::HashNotFound => "no lookup entry has that hash",
+            Self::CompressedResource => "the resource is compressed",
+            Self::ResourceSizeMismatch => "stored size differs from original size",
+            Self::ResourceHashMismatch => "resource bytes do not match the expected hash",
         };
         f.write_str(text)
     }

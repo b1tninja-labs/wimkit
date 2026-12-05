@@ -7,11 +7,11 @@ specification spine and what is still unverified. This file takes precedence ove
 project. Read `docs/layout.md` before adding modules. It is not registered in `PORTFOLIO.md` or `projecthub`; the
 coordinator does that.
 
-State on 2026-12-04: M0 (reading the specifications) is done. The owner then said to resume on the rows that need only
-specification text, so the header, resource header, lookup entry and range checks exist in `src/` (seven rows `[ok]`,
-three built but `[open]` on an unverified value). Everything else in `ROADMAP.md` is an `#[ignore]` stub. The rows
-blocked on a real image (`wim.spec.realimage`, `wim.meta.dirent`, compression) stay unbuilt; `ROADMAP.md` D1 and D2 are
-still unanswered.
+State on 2026-12-04: M0 (reading the specifications) is done. The owner then said to resume, so the header, resource
+header, lookup table, SHA-1, chunk table, security block, XML reader, integrity table and split-set bookkeeping exist in
+`src/` (12 rows `[ok]`, the rest built-but-open on an unverified value or an unbuilt `#[ignore]` stub). The rows
+blocked on a real image (`wim.spec.realimage`, `wim.meta.dirent` and the rows after it, compression) stay unbuilt;
+`ROADMAP.md` D1 and D2 are still unanswered. `docs/sources.md` lists the assumptions the code makes.
 
 ## Commands
 

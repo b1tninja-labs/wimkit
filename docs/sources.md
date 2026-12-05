@@ -245,3 +245,22 @@ vs the figure's `wRefCount`); directory-entry base (98 vs 102); alignment (4 vs 
 not text); stored-raw chunks; the integrity table's coverage; hard-link and empty-file rules; split-part rules;
 whether 10 MB means MiB; GUID byte order; which XPRESS and LZX variants WIM uses; everything about solid and LZMS.
 Names: `wimkit` was reported free by `D:\code\diskkit\PLAN.md` on 2026-12-04 (trademarks unchecked).
+
+## Decisions and assumptions made while building (2026-12-04)
+
+Facts the code relies on that no source states; each is a choice of this crate, named in one place so a real image can
+reverse it. None is a fact about the format.
+
+- **SHA-1 is in the crate** (`src/sha1.rs`), per the recommendation in `ROADMAP.md` D4; no dependency was added. FIPS 180-4
+  was not read: the vectors were computed with Python `hashlib`.
+- **Security block:** `dwTotalLength` is taken to include the 8-byte head, the length table and the descriptors; the root
+  entry follows at `dwTotalLength` rounded up to a multiple of 8 (`security::round_up_to_root_alignment`). The paper says
+  only "the total length of the table", and "quad-aligned" and "four-byte aligned" in two places.
+- **Chunk table:** entries are 4 bytes up to an original size of `u32::MAX` and 8 above it (`chunks::wide_entries`, wimlib's
+  rule, secondary); offsets are relative to the end of the table (the chunk-table figure); equal offsets are accepted.
+- **Integrity table:** the covered span is a caller parameter; the chunk size is read from the table, never assumed.
+- **Split sets:** a lookup entry's part number is between 1 and the total even in an unsplit WIM (not stated).
+- **Lookup table:** when a hash appears twice the first entry wins; metadata entries that are not free are the images.
+- **XML:** `HIGHPART` and `LOWPART` carry a `0x` prefix; nesting is capped at 16; CDATA, DOCTYPE and entities other than
+  the five predefined and numeric references are refused.
+- **Caps:** `MAX_IMAGE_COUNT` is 65,536; the compression-type flag range is `0x00FF0000`.
