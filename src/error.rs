@@ -44,6 +44,20 @@ pub enum Error {
     SecurityLengthPastInput,
     /// Security descriptor lengths add up to more than the block holds (`wim.meta.security`).
     SecurityDescriptorsOverrun,
+    /// An integrity table's `cbSize` is below 12 plus 20 per element (`wim.integrity`).
+    IntegritySizeTooSmall,
+    /// An integrity table's `cbSize` is larger than the bytes supplied (`wim.integrity`).
+    IntegritySizePastInput,
+    /// An integrity table's chunk size is zero (`wim.integrity`).
+    IntegrityChunkSizeZero,
+    /// A lookup entry names a part number outside the set the header describes (`wim.split`).
+    ResourcePartOutOfRange,
+    /// Headers in a split set disagree on the total part count (`wim.split`).
+    SplitTotalPartsDiffer,
+    /// Two headers in a split set carry the same part number (`wim.split`).
+    SplitPartRepeated,
+    /// A split set has fewer headers than its total part count (`wim.split`).
+    SplitPartMissing,
 }
 
 impl fmt::Display for Error {
@@ -77,6 +91,15 @@ impl fmt::Display for Error {
             }
             Self::SecurityLengthPastInput => "security block length is past the bytes supplied",
             Self::SecurityDescriptorsOverrun => "security descriptors are longer than the block",
+            Self::IntegritySizeTooSmall => "integrity table size is below its header and hashes",
+            Self::IntegritySizePastInput => {
+                "integrity table size is larger than the bytes supplied"
+            }
+            Self::IntegrityChunkSizeZero => "integrity table chunk size is zero",
+            Self::ResourcePartOutOfRange => "resource part number is outside the set",
+            Self::SplitTotalPartsDiffer => "parts of a split set disagree on the part total",
+            Self::SplitPartRepeated => "a part number appears twice in a split set",
+            Self::SplitPartMissing => "a part of the split set is missing",
         };
         f.write_str(text)
     }
