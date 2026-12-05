@@ -10,6 +10,13 @@ mod header;
 mod lookup;
 mod resource;
 
+pub mod chunks;
+pub mod integrity;
+pub mod security;
+pub mod sha1;
+pub mod split;
+pub mod xml;
+
 pub use error::Error;
 pub use header::{Compression, Flags, HEADER_LEN, Header, MAX_IMAGE_COUNT};
 pub use lookup::{LOOKUP_ENTRY_LEN, LookupEntry, LookupTable};
