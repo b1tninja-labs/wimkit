@@ -83,7 +83,10 @@ A section caption appears in an Anchor only after it was read; "unread" or "not 
   (`wimlib` is GPLv3 or LGPL as a tool; using it to make test data does not make this crate a derivative). Without them
   `wim.spec.realimage` cannot close and the rows blocked on it stay open.
 - **D2, whether `wimkit` is built at all while `wimwire` reads uncompressed WIM** (`D:\code\diskkit\PLAN.md` owner
-  decision 2). Recommendation in the M0 report: **not now**; see that report. Until the owner decides, only M0 exists.
+  decision 2). **DECIDED 2026-12-04 by the owner: build it.** The M0 recommendation (not now) is withdrawn: it priced
+  wimkit against `wimwire`'s uncompressed reader alone, and missed that wimkit is the file-format layer of the Rust
+  stack in `diskkit/PLAN.md` (a Python reader cannot serve Rust consumers), and that the spec-only rows cost little.
+  `wimwire` stays the Python reader; neither wraps the other, and `wim.parity` keeps them honest against each other.
 - **D3, the name.** `diskkit/PLAN.md` records `wimkit` free on crates.io, PyPI, npm and the org on 2026-12-04 (checked
   by that session, not here). `publish = false` stays until the owner decides to publish. Trademarks unchecked.
 - **D4, SHA-1.** Built in-crate on 2026-12-04 as recommended (the owner may reverse it). Recommendation: **implement it in the crate** (about 60 lines, FIPS 180-4 vectors), because the crate is

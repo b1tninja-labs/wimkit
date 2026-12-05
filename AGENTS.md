@@ -11,7 +11,7 @@ State on 2026-12-04: M0 (reading the specifications) is done. The owner then sai
 header, lookup table, SHA-1, chunk table, security block, XML reader, integrity table and split-set bookkeeping exist in
 `src/` (12 rows `[ok]`, the rest built-but-open on an unverified value or an unbuilt `#[ignore]` stub). The rows
 blocked on a real image (`wim.spec.realimage`, `wim.meta.dirent` and the rows after it, compression) stay unbuilt;
-`ROADMAP.md` D1 and D2 are still unanswered. `docs/sources.md` lists the assumptions the code makes.
+`ROADMAP.md` D2 is decided (build it, owner, 2026-12-04); D1 (real images) is still open. `docs/sources.md` lists the assumptions the code makes.
 
 ## Commands
 
