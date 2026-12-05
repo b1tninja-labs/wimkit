@@ -32,6 +32,12 @@ pub enum Error {
     ResourceTooLarge,
     /// A lookup table length is not a whole number of entries (`wim.lookup.table`).
     LookupLengthNotWholeEntries,
+    /// The security block's total length is below its head plus length table (`wim.meta.security`).
+    SecurityLengthBelowTable,
+    /// The security block's total length is past the bytes supplied (`wim.meta.security`).
+    SecurityLengthPastInput,
+    /// Security descriptor lengths add up to more than the block holds (`wim.meta.security`).
+    SecurityDescriptorsOverrun,
 }
 
 impl fmt::Display for Error {
@@ -57,6 +63,11 @@ impl fmt::Display for Error {
             Self::LookupLengthNotWholeEntries => {
                 "lookup table length is not a whole number of entries"
             }
+            Self::SecurityLengthBelowTable => {
+                "security block length is below its head and length table"
+            }
+            Self::SecurityLengthPastInput => "security block length is past the bytes supplied",
+            Self::SecurityDescriptorsOverrun => "security descriptors are longer than the block",
         };
         f.write_str(text)
     }
