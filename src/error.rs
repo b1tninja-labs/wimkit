@@ -1,0 +1,65 @@
+use core::fmt;
+
+/// Why a structure was refused. Every variant names the rule that failed; none carries file-controlled text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Error {
+    /// Fewer bytes than the structure needs.
+    TooShort,
+    /// The first eight bytes are not `MSWIM` and three zero bytes (`wim.hdr.magic`).
+    BadMagic,
+    /// `cbSize` is below the 208 bytes the fields occupy (`wim.hdr.size`).
+    HeaderSizeTooSmall,
+    /// `cbSize` is larger than the bytes supplied (`wim.hdr.size`).
+    HeaderSizePastInput,
+    /// A compression-type bit is set but the compression flag is not (`wim.hdr.flags`).
+    CompressionBitWithoutFlag,
+    /// The compression flag is set and no compression-type bit is (`wim.hdr.flags`).
+    CompressionFlagWithoutType,
+    /// Both the XPRESS and the LZX bits are set (`wim.hdr.flags`).
+    BothCompressionBits,
+    /// A compression-type bit this crate does not know is set (`wim.hdr.flags`).
+    UnknownCompressionBit,
+    /// Part number is zero or above the total part count, or the total is zero (`wim.hdr.parts`).
+    PartNumberOutOfRange,
+    /// The image count is above [`crate::MAX_IMAGE_COUNT`] (`wim.hdr.parts`).
+    ImageCountTooLarge,
+    /// The boot index is above the image count (`wim.hdr.parts`).
+    BootIndexPastImageCount,
+    /// A resource's offset plus size overflows or passes the end of the source (`wim.res.range`).
+    ResourceOutOfBounds,
+    /// A resource's original size is above the caller's cap (`wim.res.range`).
+    ResourceTooLarge,
+    /// A lookup table length is not a whole number of entries (`wim.lookup.table`).
+    LookupLengthNotWholeEntries,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let text = match self {
+            Self::TooShort => "fewer bytes than the structure needs",
+            Self::BadMagic => "not a WIM: the image tag is wrong",
+            Self::HeaderSizeTooSmall => "header size is below the 208 bytes of fields",
+            Self::HeaderSizePastInput => "header size is larger than the bytes supplied",
+            Self::CompressionBitWithoutFlag => {
+                "a compression type is set without the compression flag"
+            }
+            Self::CompressionFlagWithoutType => {
+                "the compression flag is set with no compression type"
+            }
+            Self::BothCompressionBits => "both XPRESS and LZX are set",
+            Self::UnknownCompressionBit => "an unknown compression bit is set",
+            Self::PartNumberOutOfRange => "part number is outside the set the header names",
+            Self::ImageCountTooLarge => "image count is above the crate's cap",
+            Self::BootIndexPastImageCount => "boot index is above the image count",
+            Self::ResourceOutOfBounds => "resource extends past the end of the source",
+            Self::ResourceTooLarge => "resource original size is above the cap",
+            Self::LookupLengthNotWholeEntries => {
+                "lookup table length is not a whole number of entries"
+            }
+        };
+        f.write_str(text)
+    }
+}
+
+impl core::error::Error for Error {}
