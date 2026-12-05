@@ -38,6 +38,12 @@ pub enum Error {
     ChunkOffsetsDecrease,
     /// A chunk-table offset lies past the end of the resource's chunk data (`wim.res.chunktable`).
     ChunkOffsetPastResource,
+    /// The security block's total length is below its head plus length table (`wim.meta.security`).
+    SecurityLengthBelowTable,
+    /// The security block's total length is past the bytes supplied (`wim.meta.security`).
+    SecurityLengthPastInput,
+    /// Security descriptor lengths add up to more than the block holds (`wim.meta.security`).
+    SecurityDescriptorsOverrun,
 }
 
 impl fmt::Display for Error {
@@ -66,6 +72,11 @@ impl fmt::Display for Error {
             Self::ChunkTableTruncated => "chunk table is longer than the bytes supplied",
             Self::ChunkOffsetsDecrease => "a chunk offset is below the one before it",
             Self::ChunkOffsetPastResource => "a chunk offset lies past the end of the resource",
+            Self::SecurityLengthBelowTable => {
+                "security block length is below its head and length table"
+            }
+            Self::SecurityLengthPastInput => "security block length is past the bytes supplied",
+            Self::SecurityDescriptorsOverrun => "security descriptors are longer than the block",
         };
         f.write_str(text)
     }
