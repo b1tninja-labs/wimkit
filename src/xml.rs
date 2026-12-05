@@ -690,10 +690,10 @@ impl<'a> Images<'a> {
                         }
                         _ => None,
                     };
-                    if let Some(slot) = slot
-                        && slot.is_none()
-                    {
-                        *slot = Some(range);
+                    // The first text of a field wins. (Not a let-chain: those need a compiler newer than the MSRV.)
+                    match slot {
+                        Some(s) if s.is_none() => *s = Some(range),
+                        _ => {}
                     }
                 }
             }

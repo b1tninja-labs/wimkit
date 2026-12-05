@@ -1,0 +1,25 @@
+[package]
+name = "wimkit-cli"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Inspect a Windows Imaging (WIM) file with wimkit: header, resources and XML summary as JSON"
+license = "Apache-2.0"
+repository = "https://github.com/b1tninja-labs/wimkit"
+publish = false
+
+[[bin]]
+name = "wimkit-cli"
+path = "src/main.rs"
+
+[dependencies]
+wimkit = { path = ".." }
+
+# The library keeps `unsafe` forbidden and does no I/O; this crate does the file I/O so the library does not have to.
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }

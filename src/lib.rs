@@ -4,6 +4,7 @@
 //! `docs/sources.md`. Nothing here is confirmed against a real image yet (`ROADMAP.md`, `wim.spec.realimage`).
 //! The core does no I/O: the caller supplies bytes.
 #![no_std]
+#![doc = include_str!("../README.md")]
 
 mod error;
 mod header;

@@ -17,10 +17,13 @@ blocked on a real image (`wim.spec.realimage`, `wim.meta.dirent` and the rows af
 
 Run from this directory, never from `D:\code`; all four must pass before a change is done:
 
-    cargo fmt --check
-    cargo clippy --all-targets -- -D warnings
-    cargo test
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo test --workspace
     cargo doc --no-deps
+
+`wimkit-cli/` is a separate crate in the workspace that does the file I/O (the library keeps none); `README.md` is
+included in the crate docs, so its example is compiled by `cargo test`.
 
 ## Invariants
 

@@ -1,3 +1,9 @@
 /target
 *.log
 *.out
+.claude/
+*.wim
+*.swm
+*.esd
+*.vhd
+*.vhdx

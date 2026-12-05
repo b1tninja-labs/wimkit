@@ -442,3 +442,16 @@ fn never_panics_on_truncation_or_byte_flips() {
         exercise(&paper[..len]);
     }
 }
+
+#[test]
+fn the_first_text_of_a_field_wins() {
+    // a repeated element: the first value is kept, the second ignored
+    let bytes = utf16(
+        "<WIM><IMAGE INDEX=\"1\"><DIRCOUNT>3</DIRCOUNT><DIRCOUNT>9</DIRCOUNT>\
+         <NAME>a</NAME><NAME>b</NAME></IMAGE></WIM>",
+    );
+    let doc = Xml::new(&bytes, CAP).unwrap();
+    let image = doc.images().next().unwrap().unwrap();
+    assert_eq!(image.dir_count(), Ok(Some(3)));
+    assert!(image.name().unwrap().eq_ascii("a"));
+}
