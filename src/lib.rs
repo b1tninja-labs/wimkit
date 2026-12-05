@@ -16,6 +16,7 @@ pub mod security;
 pub mod sha1;
 pub mod split;
 pub mod xml;
+pub mod xpress;
 
 pub use error::Error;
 pub use header::{Compression, Flags, HEADER_LEN, Header, MAX_IMAGE_COUNT};
