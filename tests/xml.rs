@@ -240,6 +240,9 @@ fn malformed_structure_is_refused() {
     for xml in [
         "<WIM><IMAGE INDEX=\"1\"></WIM>",
         "<WIM></IMAGE></WIM>",
+        "<WIM><a></b></WIM>",
+        "<WIM><ab></a></WIM>",
+        "<WIM><a></ab></WIM>",
         "<WIM>",
         "<WIM></WIM><WIM></WIM>",
         "</WIM>",
