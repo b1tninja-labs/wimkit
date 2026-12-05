@@ -264,3 +264,9 @@ reverse it. None is a fact about the format.
 - **XML:** `HIGHPART` and `LOWPART` carry a `0x` prefix; nesting is capped at 16; CDATA, DOCTYPE and entities other than
   the five predefined and numeric references are refused.
 - **Caps:** `MAX_IMAGE_COUNT` is 65,536; the compression-type flag range is `0x00FF0000`.
+- **XPRESS decoder (`src/xpress.rs`, [MS-XCA] 2.2 as read through `openspecs`):** it decodes the algorithm as written and
+  makes no claim about WIM chunks. Where the pseudocode is silent: a 16-bit read or length byte past the input is an
+  error; symbol 256 ends the stream only when all input is consumed and the output is exactly full (otherwise
+  `XpressBadEnd`); a stream that would overflow the caller's output is an error. Tests: both [MS-XCA] 3.2 examples
+  (rebuilt from the nonzero bytes at their offsets) plus a test-side encoder. Decoding is canonical by length counts, so no
+  2^15-entry table is allocated.
