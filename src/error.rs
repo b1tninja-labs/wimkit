@@ -58,6 +58,24 @@ pub enum Error {
     SplitPartRepeated,
     /// A split set has fewer headers than its total part count (`wim.split`).
     SplitPartMissing,
+    /// The XML data has an odd number of bytes, so it is not UTF-16 (`wim.xml`).
+    XmlOddLength,
+    /// The XML data does not begin with a little-endian U+FEFF (`wim.xml`).
+    XmlMissingBom,
+    /// The XML data is longer than the caller's cap (`wim.xml`).
+    XmlTooLarge,
+    /// The XML data has a `<!DOCTYPE`; none is accepted (`wim.xml`).
+    XmlDoctype,
+    /// The XML data has an `<!ENTITY` or a reference other than the five predefined and numeric ones (`wim.xml`).
+    XmlEntity,
+    /// The XML data nests deeper than [`crate::xml::MAX_DEPTH`] (`wim.xml`).
+    XmlTooDeep,
+    /// The XML data has markup this reader does not support, such as CDATA (`wim.xml`).
+    XmlUnsupportedMarkup,
+    /// The XML data is not well formed, or an image lacks its `INDEX` (`wim.xml`).
+    XmlMalformed,
+    /// An XML number is empty, has a bad digit, or does not fit (`wim.xml`).
+    XmlBadNumber,
 }
 
 impl fmt::Display for Error {
@@ -100,6 +118,15 @@ impl fmt::Display for Error {
             Self::SplitTotalPartsDiffer => "parts of a split set disagree on the part total",
             Self::SplitPartRepeated => "a part number appears twice in a split set",
             Self::SplitPartMissing => "a part of the split set is missing",
+            Self::XmlOddLength => "XML data has an odd number of bytes",
+            Self::XmlMissingBom => "XML data does not begin with a little-endian byte-order mark",
+            Self::XmlTooLarge => "XML data is above the cap",
+            Self::XmlDoctype => "XML data has a document type declaration",
+            Self::XmlEntity => "XML data has an entity declaration or an unsupported reference",
+            Self::XmlTooDeep => "XML data nests deeper than the cap",
+            Self::XmlUnsupportedMarkup => "XML data has unsupported markup",
+            Self::XmlMalformed => "XML data is not well formed",
+            Self::XmlBadNumber => "an XML number is malformed or too large",
         };
         f.write_str(text)
     }
