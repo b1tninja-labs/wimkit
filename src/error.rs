@@ -86,6 +86,18 @@ pub enum Error {
     ResourceSizeMismatch,
     /// The resource's bytes do not hash to the expected SHA-1 (`wim.res.uncompressed`).
     ResourceHashMismatch,
+    /// An XPRESS block's code lengths do not fill the 15-bit code space exactly (`wim.xpress`).
+    XpressInvalidTable,
+    /// An XPRESS extra match length is below 15 after the 255 escape (`wim.xpress`).
+    XpressBadMatchLength,
+    /// An XPRESS match reaches before the first output byte (`wim.xpress`).
+    XpressOffsetPastStart,
+    /// An XPRESS stream needs bytes past the end of its input (`wim.xpress`).
+    XpressTruncated,
+    /// An XPRESS stream would write past the end of the output buffer (`wim.xpress`).
+    XpressOutputOverflow,
+    /// An XPRESS end-of-data symbol appears before all input is read and the output is full (`wim.xpress`).
+    XpressBadEnd,
 }
 
 impl fmt::Display for Error {
@@ -142,6 +154,12 @@ impl fmt::Display for Error {
             Self::CompressedResource => "the resource is compressed",
             Self::ResourceSizeMismatch => "stored size differs from original size",
             Self::ResourceHashMismatch => "resource bytes do not match the expected hash",
+            Self::XpressInvalidTable => "XPRESS code lengths do not fill the code space",
+            Self::XpressBadMatchLength => "XPRESS extra match length is invalid",
+            Self::XpressOffsetPastStart => "XPRESS match offset is before the start of output",
+            Self::XpressTruncated => "XPRESS stream ends before its data does",
+            Self::XpressOutputOverflow => "XPRESS stream writes past the output buffer",
+            Self::XpressBadEnd => "XPRESS end-of-data symbol is out of place",
         };
         f.write_str(text)
     }
