@@ -6,6 +6,9 @@ rust-version = "1.85"
 description = "Inspect a Windows Imaging (WIM) file with wimkit: header, resources and XML summary as JSON"
 license = "Apache-2.0"
 repository = "https://github.com/b1tninja-labs/wimkit"
+readme = "README.md"
+keywords = ["wim", "windows", "imaging", "cli", "inspector"]
+categories = ["command-line-utilities", "filesystem"]
 publish = false
 
 [[bin]]

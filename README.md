@@ -37,17 +37,22 @@ table of a compressed resource), `security` (the security block), `xml` (a bound
 data), `integrity` (the integrity table, generic over the hash function), `split` (part bookkeeping for `.swm` sets),
 `sha1`, and `xpress` (an [MS-XCA] 2.2 decoder).
 
-## The inspector
+## The command-line tool
 
-`wimkit-cli` (a separate crate in this workspace, so the library stays I/O-free) prints one line of JSON describing a
-file: header, the four resource headers, a lookup table summary and the XML image list.
+`wimkit-cli` (a separate crate in this workspace, so the library stays I/O-free and the tool has no dependency either)
+is read-only and bounded. Human output by default, `--json` for one line of JSON.
 
 ```text
-cargo run -p wimkit-cli -- inspect path/to/install.wim
+wimkit-cli info path/to/install.wim [--json]
+wimkit-cli list path/to/install.wim [--json] [--images | --resources] [--limit N]
+wimkit-cli extract path/to/install.wim (--hash SHA1HEX | --index N) [-o NEWFILE] [--max-bytes N] [--no-verify]
+wimkit-cli inspect path/to/install.wim
 ```
 
-Exit codes: 0 ok, 2 not a readable WIM, 3 a size limit was hit (lookup table or XML over 16 MiB), 4 usage or I/O error.
-It reads only the ranges it needs, never decompresses and never follows another part of a split set.
+`extract` writes one *uncompressed* resource to stdout or to a new file (never overwriting), checks its SHA-1 first,
+streams it in 64 KiB pieces and refuses anything above `--max-bytes` (default 1 GiB). A compressed resource says so and
+exits 5. Exit codes: 0 ok, 2 invalid, 3 a size limit was hit, 4 usage or I/O, 5 not supported yet. It cannot list or
+extract *files* by path yet: that needs the directory entry, which waits on a real image (below).
 
 ## What is not done (rows `[open]` in `ROADMAP.md`)
 

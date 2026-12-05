@@ -74,8 +74,31 @@ paper, 102 in wimlib) and the lookup entry's reference-count width (the paper's 
 | [open] | `wim.parity`: on every image the Python `wimwire` reads (uncompressed), `wimkit` lists the same paths and bytes; a disagreement is a finding for both projects (M5) | `D:\code\wimwire\ROADMAP.md` `wim.uncompressed` | `parity::agrees_with_wimwire_on_an_uncompressed_image` (stubs) |
 | [open] | `wim.consumer`: a consumer (`authroots`, `winhive` or an installer-media tool) reads one named file from a real `install.wim` through `wimkit`; the file-system walk is the consumer's (M5) | `D:\code\wimwire\PLAN.md` "Where it sits" | `consumer::consumer_reads_a_file_from_a_real_wim` (stubs) |
 | [ok] | `wim.cli`: `wimkit-cli inspect <file>`, a separate crate (`wimkit-cli/`, so the library keeps no I/O): opens the file read-only, reads only the header, the lookup table and the XML data (each capped at 16 MiB), never decompresses or follows a split part, prints exactly one line of JSON (header, the four resource headers, a lookup summary of at most 256 entries, the XML image list, and notes such as the unverified-layout note), exit 0 ok, 2 invalid, 3 limit, 4 usage or I/O (M5) | `wimkit-cli/src/main.rs`; layouts are the derived ones in `docs/sources.md` | `wimkit-cli/tests/inspect.rs`: `inspect_prints_one_line_of_json`; `a_file_that_is_not_a_wim_exits_2`; `a_lookup_table_outside_the_file_exits_2`; `an_oversized_lookup_table_exits_3`; `an_oversized_xml_resource_exits_3`; `a_mismatched_metadata_count_is_noted_not_fatal`; `a_compressed_lookup_table_is_noted_and_not_read`; `usage_and_missing_files_exit_4` (each shown to fail under a mutation, 2026-12-05; two range-check mutants are equivalent because `read_range` repeats the check; run on synthetic images only, never a real WIM) |
+| [ok] | `wim.cli.info`: `wimkit-cli info <file> [--json]`: header summary (version reported not interpreted, flags with names, compression, part, image count, boot index, GUID, lookup entry and metadata counts, whether XML and an integrity table exist); a compressed or oversized lookup table is a note, not a failure (M5) | `wimkit-cli/src/commands.rs`; derived layouts, unverified against a real image | `wimkit-cli/tests/commands.rs`: `info_human_and_json`; `info_names_the_flags`; `an_oversized_lookup_table_is_a_limit_for_extract_and_a_note_for_info_and_list` (each shown to fail under a mutation, 2026-12-05; the flag-name filter has one equivalent mutant, every mask being a single bit) |
+| [ok] | `wim.cli.list`: `wimkit-cli list <file> [--json] [--images \| --resources] [--limit N]`: images from the XML data (index, name, counts) and resources from the lookup table (index, SHA-1, stored and original size, offset, part, reference count, flags); `--limit` defaults to 256 and is capped at 100,000, a cut listing says so (M5) | `wimkit-cli/src/commands.rs` | `wimkit-cli/tests/commands.rs`: `list_shows_images_and_resources`; `list_limit_cuts_the_resource_listing_and_says_so` (each shown to fail under a mutation) |
+| [ok] | `wim.cli.extract`: `wimkit-cli extract <file> (--hash SHA1 \| --index N) [-o FILE] [--max-bytes N] [--no-verify]`: one uncompressed resource to stdout or a NEW file (never overwritten), streamed in 64 KiB pieces so memory stays bounded, output capped (default 1 GiB), SHA-1 compared with the lookup table before any byte is written unless `--no-verify`; a compressed resource, or one in another part of a split set, reports plainly that it is not supported yet (exit 5); size, range and part rules checked first (M5) | `wimkit-cli/src/commands.rs`, `wimkit-cli/src/common.rs`; `wim.res.uncompressed` | `wimkit-cli/tests/commands.rs`: `extract_by_hash_to_a_new_file`; `extract_by_index_to_stdout`; `extract_refuses_a_hash_mismatch_and_writes_nothing`; `extract_reports_compressed_resources_as_unsupported`; `extract_reports_another_part_as_unsupported`; `extract_enforces_the_size_cap`; `extract_selection_errors`; `a_resource_outside_the_file_is_invalid`; `a_stored_size_that_differs_from_the_original_is_invalid_in_both_directions`; `hostile_images_never_panic` (22 mutations of the CLI sources, each shown to fail; synthetic images only) |
 
 A section caption appears in an Anchor only after it was read; "unread" or "not found" is said where it applies.
+
+## The command-line tool: plan and status
+
+`wimkit-cli` is a separate crate in this workspace (the library stays `no_std`, allocation-free and I/O-free; the binary
+does the file I/O). It is read-only: there is no write, repair or format command, and it uses no dependency of any kind
+(argument parsing is hand-rolled on `std`).
+
+| Command | What it does | State |
+|---|---|---|
+| `info <file> [--json]` | header, flags, counts | built, `wim.cli.info` |
+| `list <file> [--json] [--images or --resources] [--limit N]` | images and resources | built, `wim.cli.list` |
+| `extract <file> (--hash or --index) [-o FILE] [--max-bytes N] [--no-verify]` | one uncompressed resource | built, `wim.cli.extract` |
+| `inspect <file>` | the whole report as one line of JSON | built, `wim.cli` |
+| `list` of files, `extract` of a file by path | the file tree | **not built**: needs the directory entry (`wim.meta.dirent`, waits on a real image) |
+| extract of a compressed resource | XPRESS, LZX | **not built**: reports "not supported yet" (exit 5) |
+
+Exit codes: 0 ok, 2 invalid file or structure, 3 a size limit was hit, 4 usage or I/O error, 5 not supported yet. Hostile
+input never panics (every truncation and header byte flip of a valid image is run through the three commands), output
+size is capped on `extract`, and memory stays bounded: the lookup table and XML are capped at 16 MiB, extraction streams
+in 64 KiB pieces. Everything it prints rests on layouts that are derived and unverified against a real image.
 
 ## Owner decisions
 
