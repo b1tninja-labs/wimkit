@@ -1,0 +1,2 @@
+# makecab output and its originals: never convert line endings.
+* -text -diff
