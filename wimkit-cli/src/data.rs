@@ -5,6 +5,7 @@ use std::io::{Read, Seek, SeekFrom};
 
 use wimkit::compressed::{ChunkedResource, MAX_CHUNK_LEN, chunk_table_len};
 use wimkit::sha1::sha1;
+use wimkit::split::{Location, PartInfo};
 use wimkit::{Error, LookupEntry, LookupTable};
 
 use crate::common::{Failure, MAX_RESOURCE, Wim, read_range};
@@ -38,10 +39,15 @@ pub fn for_each_piece(
             "the resource has unknown flags (solid, perhaps), which are not supported".into(),
         ));
     }
-    if entry.part_number != wim.header.part_number {
-        return Err(Failure::Unsupported(
-            "the resource is in another part of a split set; open that part".into(),
-        ));
+    // A part number outside the set the header names is a broken file (exit 2), not another part (exit 5).
+    match PartInfo::from_header(&wim.header).locate(entry) {
+        Ok(Location::ThisPart) => {}
+        Ok(Location::OtherPart(_)) => {
+            return Err(Failure::Unsupported(
+                "the resource is in another part of a split set; open that part".into(),
+            ));
+        }
+        Err(e) => return Err(Failure::Invalid(e.to_string())),
     }
     if res.check_range(wim.len, u64::MAX).is_err() {
         return Err(Failure::Invalid(

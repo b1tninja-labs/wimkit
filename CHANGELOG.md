@@ -2,6 +2,9 @@
 
 ## Unreleased (pre-MVP, `publish = false`)
 
+- Robustness: the CLI no longer panics on a closed pipe or a non-Unicode argument; library caps exit 3; a part number
+  outside the split set exits 2.
+
 - Header, resource header, lookup table (50-byte entries, lookup by SHA-1, metadata count), range checks.
 - In-crate SHA-1; chunk table of a compressed resource; security block; bounded XML data reader; integrity table; split
   set bookkeeping; uncompressed resource read with optional hash check.

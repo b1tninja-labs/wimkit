@@ -284,9 +284,23 @@ fn extract_reports_lzx_resources_as_unsupported() {
 
 #[test]
 fn extract_reports_another_part_as_unsupported() {
-    let p = write_temp("part.wim", &image(0, 2, HELLO_SHA1));
+    // part 1 of a two-part set, asked for a resource that lives in part 2
+    let mut img = image(0, 2, HELLO_SHA1);
+    put(&mut img, 42, &2u16.to_le_bytes());
+    let p = write_temp("part.wim", &img);
     let r = run(&["extract", p.to_str().unwrap(), "--index", "1"]);
     assert_eq!(r.status.code(), Some(5));
+}
+
+#[test]
+fn a_part_number_outside_the_set_is_invalid() {
+    // part 2 of a one-part file, and part 0: neither is "another part"
+    for part in [2u16, 0] {
+        let p = write_temp("badpart.wim", &image(0, part, HELLO_SHA1));
+        let r = run(&["extract", p.to_str().unwrap(), "--index", "1"]);
+        assert_eq!(r.status.code(), Some(2), "part {part}");
+        assert_eq!(r.stdout.len(), 0);
+    }
 }
 
 #[test]
