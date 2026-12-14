@@ -271,12 +271,15 @@ fn extract_refuses_a_hash_mismatch_and_writes_nothing() {
 }
 
 #[test]
-fn extract_reports_compressed_resources_as_unsupported() {
-    let p = write_temp("comp.wim", &image(0x04, 1, HELLO_SHA1));
+fn extract_reports_lzx_resources_as_unsupported() {
+    let mut img = image(0x04, 1, HELLO_SHA1);
+    put(&mut img, 16, &0x0004_0002u32.to_le_bytes()); // compressed, LZX
+    put(&mut img, 20, &32768u32.to_le_bytes());
+    let p = write_temp("comp.wim", &img);
     let r = run(&["extract", p.to_str().unwrap(), "--index", "1"]);
-    assert_eq!(r.status.code(), Some(5));
+    assert_eq!(r.status.code(), Some(5), "{}", text(&r.stderr));
     assert_eq!(r.stdout.len(), 0);
-    assert!(text(&r.stderr).contains("compressed resources are not supported yet"));
+    assert!(text(&r.stderr).contains("LZX compression is not supported"));
 }
 
 #[test]

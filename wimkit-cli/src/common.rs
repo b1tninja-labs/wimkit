@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 
-use wimkit::{HEADER_LEN, Header, LookupTable, ResourceHeader};
+use wimkit::{Error, HEADER_LEN, Header, LookupTable, ResourceHeader};
 
 /// The largest lookup table or XML resource the tool reads into memory (16 MiB).
 pub const MAX_RESOURCE: u64 = 16 << 20;
@@ -86,7 +86,11 @@ impl Wim {
         let len = file.metadata()?.len();
         let head_len = u64::try_from(HEADER_LEN).unwrap_or(u64::MAX).min(len);
         let head = read_range(&mut file, 0, head_len, len)?;
-        let header = Header::parse(&head).map_err(|e| Failure::Invalid(e.to_string()))?;
+        let header = Header::parse(&head).map_err(|e| match e {
+            // LZMS, the compression of solid images, has a header bit of its own.
+            Error::UnknownCompressionBit => Failure::Unsupported(e.to_string()),
+            _ => Failure::Invalid(e.to_string()),
+        })?;
         Ok(Self { file, len, header })
     }
 
@@ -158,7 +162,17 @@ pub fn parse_hash(text: &str) -> Option<[u8; 20]> {
     Some(out)
 }
 
-/// Escape text for a JSON string: quotes, backslashes and control characters.
+/// Whether a character from the file must not reach a terminal as it is: a control character, a line or paragraph
+/// separator, or one that changes the direction of text.
+pub fn must_escape(c: char) -> bool {
+    c.is_control()
+        || matches!(
+            c,
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+        )
+}
+
+/// Escape text for a JSON string: quotes, backslashes and what [`must_escape`] names.
 pub fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
@@ -168,7 +182,7 @@ pub fn json_escape(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c if u32::from(c) < 0x20 => {
+            c if must_escape(c) => {
                 let _ = write!(out, "\\u{:04x}", u32::from(c));
             }
             c => out.push(c),

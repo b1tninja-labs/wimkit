@@ -2,14 +2,17 @@
 //! (see `USAGE` in `args.rs`, or run with `--help`).
 //!
 //! This crate does the file I/O so that `wimkit` itself does none. It opens the file read-only, reads only the ranges
-//! it needs (each capped), never follows a part of a split set and never decompresses anything. Every layout it
-//! reports is the derived one in `wimkit`'s `docs/sources.md`: nothing here has been checked against a real image yet.
+//! it needs (each capped), never follows a part of a split set and decompresses only XPRESS resources (the data
+//! `extract` writes and the metadata `list --files` reads). The layouts are those of `wimkit`'s `docs/sources.md`;
+//! one real image has been seen.
 //!
 //! Exit codes: 0 ok, 2 invalid file or structure, 3 a size limit was hit, 4 usage or I/O error, 5 not supported yet.
 
 mod args;
 mod commands;
 mod common;
+mod data;
+mod files;
 mod inspect;
 
 use std::process::ExitCode;
@@ -40,6 +43,12 @@ fn main() -> ExitCode {
             part,
             limit,
         } => commands::list(&path, json, part, limit).map(|s| println!("{s}")),
+        Command::ListFiles {
+            path,
+            json,
+            image,
+            limit,
+        } => files::list_files(&path, json, image, limit).map(|s| println!("{s}")),
         Command::Extract { path, opts } => commands::extract(&path, &opts).map(|done| {
             eprintln!(
                 "extracted {} bytes, sha1 {}{}",
