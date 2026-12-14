@@ -134,6 +134,24 @@ pub enum Error {
     StreamEntryTooShort,
     /// A stream entry, or the stream count, runs past the metadata resource (`wim.meta.streams`).
     StreamPastResource,
+    /// The output asked of the LZX decoder is above one 32,768-byte chunk (`wim.lzx`).
+    LzxChunkTooLarge,
+    /// An LZX block type is not verbatim, aligned offset or uncompressed (`wim.lzx`).
+    LzxBadBlockType,
+    /// An LZX block is empty or larger than the output still to be written (`wim.lzx`).
+    LzxBadBlockSize,
+    /// An LZX tree's code lengths are neither a complete code nor all zero, or an empty tree is used (`wim.lzx`).
+    LzxInvalidTable,
+    /// An LZX tree run passes the end of its elements or repeats a run code (`wim.lzx`).
+    LzxBadTreeRun,
+    /// An LZX match offset is zero or reaches before the first output byte (`wim.lzx`).
+    LzxOffsetPastStart,
+    /// An LZX match passes the end of its block (`wim.lzx`).
+    LzxOutputOverflow,
+    /// An LZX stream needs bytes past the end of its input (`wim.lzx`).
+    LzxTruncated,
+    /// An LZX stream leaves input unused after its last block (`wim.lzx`).
+    LzxTrailingData,
 }
 
 impl fmt::Display for Error {
@@ -216,6 +234,15 @@ impl fmt::Display for Error {
             Self::TooManyEntries => "directory tree has more entries than the cap",
             Self::StreamEntryTooShort => "stream entry length is below its base and name",
             Self::StreamPastResource => "stream entry runs past the metadata resource",
+            Self::LzxChunkTooLarge => "LZX output is larger than one chunk",
+            Self::LzxBadBlockType => "LZX block type is invalid",
+            Self::LzxBadBlockSize => "LZX block size is invalid",
+            Self::LzxInvalidTable => "LZX code lengths do not form a usable tree",
+            Self::LzxBadTreeRun => "LZX tree run is invalid",
+            Self::LzxOffsetPastStart => "LZX match offset is before the start of output",
+            Self::LzxOutputOverflow => "LZX match passes the end of its block",
+            Self::LzxTruncated => "LZX stream ends before its data does",
+            Self::LzxTrailingData => "LZX stream has bytes after its last block",
         };
         f.write_str(text)
     }
