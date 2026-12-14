@@ -1,7 +1,7 @@
 # wimkit-cli
 
-Read-only command-line inspector for Windows Imaging (WIM) files, built on [`wimkit`](https://github.com/b1tninja-labs/wimkit). No dependency of
-any kind; the library does no I/O and this tool does the file reading.
+Read-only command-line tool for Windows Imaging (WIM) files, built on [`wimkit`](https://github.com/b1tninja-labs/wimkit), its only dependency
+(no third-party crate); the library does no I/O and this tool does the file reading.
 
 ```text
 wimkit-cli info <file> [--json]
@@ -20,8 +20,9 @@ keeps them as `\u` escapes); a `\`, `/` or NUL inside a name is written as `<U+X
 
 `extract` writes one resource to stdout or to a new file (never overwriting). It reads stored resources and XPRESS ones
 with 32768-byte chunks, checks the SHA-1 in a first pass before writing any byte, and refuses data that expands to more
-than `--max-bytes`. `--path` names a file inside an image, with `\` or `/` between names, matched case-sensitively;
-empty, `.` and `..` parts are refused. LZX, solid and LZMS data report that they are not supported (exit 5). Exit codes:
+than `--max-bytes` (default 1 GiB). `--path` names a file inside an image, with `\` or `/` between names, matched case-sensitively;
+empty, `.` and `..` parts are refused. LZX, solid and LZMS data, and a resource held in another part of a split set,
+report that they are not supported (exit 5). Exit codes:
 0 ok, 2 invalid, 3 a size limit was hit, 4 usage or I/O, 5 not supported yet.
 
 The metadata resource is read into memory (at most 64 MiB) and checked against its SHA-1, even with `--no-verify`.

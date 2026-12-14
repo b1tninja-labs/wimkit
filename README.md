@@ -5,9 +5,10 @@ file, uses no clock or randomness, contains no `unsafe` and has no dependency. I
 It is the Rust sibling of the Python [`wimwire`](https://github.com/b1tninja-labs) reader and the file-format layer of
 the image-to-file stack described in `diskkit/PLAN.md`.
 
-**Status: pre-MVP, not published (`publish = false`).** Layouts come from Microsoft's October 2007 *Windows Imaging
-File Format* paper, read for this project (`docs/sources.md`). **No real WIM file has been available**, so every offset
-and width is derived from the paper or taken from an implementer's headers, and is marked unverified there.
+**Status: pre-MVP, not yet published to crates.io.** Layouts come from Microsoft's October 2007 *Windows Imaging
+File Format* paper, read for this project (`docs/sources.md`). **Only one real WIM file has been checked** (a small
+XPRESS image), so what that image does not exercise is derived from the paper or taken from an implementer's headers, and
+is marked unverified there.
 
 ## Use
 
@@ -33,7 +34,8 @@ assert_eq!(wimkit::sha1::sha1(b"abc")[0], 0xa9);
 ```
 
 Other pieces, each in its own module: `LookupTable` (50-byte entries, find a resource by SHA-1), `chunks` (the chunk
-table of a compressed resource), `security` (the security block), `xml` (a bounded, allocation-free reader of the XML
+table of a compressed resource), `compressed` (read one stored or XPRESS resource, whole or chunk by chunk), `metadata`
+(the directory tree of an image), `security` (the security block), `xml` (a bounded, allocation-free reader of the XML
 data), `integrity` (the integrity table, generic over the hash function), `split` (part bookkeeping for `.swm` sets),
 `sha1`, and `xpress` (an [MS-XCA] 2.2 decoder).
 
@@ -52,8 +54,9 @@ wimkit-cli inspect path/to/install.wim
 ```
 
 `extract` writes one file or resource to stdout or to a new file (never overwriting). Stored and XPRESS-compressed
-resources are handled, the SHA-1 is checked before any byte is written, memory stays bounded and anything above
-`--max-bytes` (default 1 GiB) is refused. LZX and solid resources say they are not supported and exit 5. Exit codes:
+resources are handled, the SHA-1 is checked before any byte is written (unless `--no-verify`), memory stays bounded and
+anything above `--max-bytes` (default 1 GiB) is refused. LZX and solid resources, and a resource held in another part of a
+split set, say they are not supported and exit 5. Exit codes:
 0 ok, 2 invalid, 3 a size limit was hit, 4 usage or I/O, 5 not supported yet.
 
 ## What is verified, and what is not (rows `[open]` in `ROADMAP.md`)
@@ -62,7 +65,7 @@ One real WIM (XPRESS, 53 small files, written by Windows) has been read. It conf
 entry, the **102**-byte directory entry (the paper says 98), and that an XPRESS chunk is an [MS-XCA] 2.2 stream. Not
 covered by it:
 
-- **Multi-chunk resources** (anything above 32 KiB compressed), split sets, integrity tables, alternate streams, short
+- **Multi-chunk resources** (a compressed resource that expands to more than 32 KiB), split sets, integrity tables, alternate streams, short
   names, hard links, reparse points, and more than one image: built from the paper or left raw, unverified.
 - **LZX is not built** (`wim.lzx`): no specification fixes which LZX variant a WIM chunk uses, and none has test
   vectors. **LZMS, solid resources and `.esd` are not specified by any Microsoft document** (`wim.lzms`, `wim.solid`):

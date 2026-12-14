@@ -7,11 +7,15 @@ specification spine and what is still unverified. This file takes precedence ove
 project. Read `docs/layout.md` before adding modules. It is not registered in `PORTFOLIO.md` or `projecthub`; the
 coordinator does that.
 
-State on 2026-12-04: M0 (reading the specifications) is done. The owner then said to resume, so the header, resource
-header, lookup table, SHA-1, chunk table, security block, XML reader, integrity table and split-set bookkeeping exist in
-`src/` (12 rows `[ok]`, the rest built-but-open on an unverified value or an unbuilt `#[ignore]` stub). The rows
-blocked on a real image (`wim.spec.realimage`, `wim.meta.dirent` and the rows after it, compression) stay unbuilt;
-`ROADMAP.md` D2 is decided (build it, owner, 2026-12-04); D1 (real images) is still open. `docs/sources.md` lists the assumptions the code makes.
+State on 2026-12-13: M0 (reading the specifications) is done. The header, resource header, lookup table, SHA-1, chunk
+table, security block, XML reader, integrity table, split-set bookkeeping, XPRESS decoder, resource reader and directory
+tree exist in `src/`, and `wimkit-cli/` has `info`, `list`, `extract` and `inspect`. `ROADMAP.md` has 26 rows `[ok]` and
+14 `[open]` (built but resting on an unverified value, or an unbuilt `#[ignore]` stub). One real image (XPRESS) has been
+read (`docs/sources.md` "Real image observed"); it settled the 102-byte directory entry and the 50-byte lookup entry, so
+where the invariants below say nothing is confirmed or that compression is blocked, that section is newer. LZX, LZMS and
+solid resources are not supported. `publish = false` was removed from both manifests on 2026-12-05; nothing is published.
+`ROADMAP.md` D2 is decided (build it, owner, 2026-12-04); D1 (a set of real images) is still open. `docs/sources.md`
+lists the assumptions the code makes.
 
 ## Commands
 

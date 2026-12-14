@@ -1,7 +1,9 @@
 # Publishing to crates.io
 
-Nothing here has been run. Neither crate is published, `publish = false` is still set in both manifests, and no tag
-has been pushed. This page prepares the setup so that a release is a tag push. It follows the page of the same name in
+Neither crate is published and no tag has been pushed. `publish = false` was removed from both manifests on 2026-12-05
+(owner decision), so `cargo publish` would no longer refuse: do not run it, and do not push a `v*` tag, before the setup
+below. The comment at the top of `.github/workflows/release.yml` still describes `publish = false` as a safety; it is gone.
+This page prepares the setup so that a release is a tag push. It follows the page of the same name in
 `rdpkit`'s release branch; the Trusted Publishing facts come from <https://crates.io/docs/trusted-publishing> as
 recorded there on 2026-12-05 (RFC 3691 is the design). Re-read that page before relying on a detail.
 
@@ -21,28 +23,34 @@ the product, and an installable inspector is optional. If it stays unpublished, 
 
 Both manifests carry an `include` allow-list, so a new file never ships by accident.
 
-**`wimkit`: ready to package.** `cargo package -p wimkit` packaged 49 files (260 KiB, 76 KiB compressed) and the
+Re-checked 2026-12-13 (the date in the heading is the first check): the lists below are current.
+
+**`wimkit`: ready to package.** `cargo package -p wimkit` packaged 55 files (about 353 KiB, about 99 KiB compressed) and the
 verification build of the unpacked crate passed. The list: `.cargo_vcs_info.json`, `CHANGELOG.md`, `Cargo.lock`,
 `Cargo.toml`, `Cargo.toml.orig`, `LICENSE`, `PLAN.md`, `README.md` (the crate docs include it), `ROADMAP.md`,
 `clippy.toml`, `docs/layout.md`, `docs/msrv.md`, `docs/publishing.md`, `docs/sources.md`, `rust-toolchain.toml`,
-`rustfmt.toml`, `src/*.rs` and `tests/*.rs` with `tests/common/mod.rs`. Not shipped: `AGENTS.md`, `CONTRIBUTING.md`,
+`rustfmt.toml`, `src/*.rs` and `tests/*.rs` with `tests/common/mod.rs` and `tests/realsample/mod.rs`. Not shipped: `AGENTS.md`, `CONTRIBUTING.md`,
 `.github/`, `.gitignore`. A search of the list for WIM, SWM, ESD, VHD, `.claude`, `hyperv`, `.env`, key and token names
 finds nothing, and no binary test data exists (the tests build every image in code). `docs/sources.md` records facts
 read from the paper and the Open Specifications pages (field names, widths, section numbers) and quotes none of their
 prose; the paper's licence notice forbids reproduction, so keep it that way.
 
+Some shipped files name local paths of the development machine (`D:\code`, `D:\data`, `D:\reference`): `ROADMAP.md`,
+`docs/sources.md`, `tests/compressed.rs` and `tests/realsample/mod.rs` (and `tests/files.rs` in the CLI). None contains a
+user name. The tests use them only as the default location of the real sample, which `WIMKIT_SAMPLE` overrides, and skip
+when it is absent.
+
 **`wimkit-cli`: cannot verify yet, by design.** `cargo package -p wimkit-cli` stops with "no matching package named
 `wimkit` found" in the crates.io index, because its dependency is not published. It will verify after `wimkit` is
 published (the release workflow publishes the library first). Its list was checked instead: `.cargo_vcs_info.json`,
 `Cargo.lock`, `Cargo.toml`, `Cargo.toml.orig`, `README.md`, `src/args.rs`, `src/commands.rs`, `src/common.rs`,
-`src/inspect.rs`, `src/main.rs`, `tests/commands.rs`, `tests/inspect.rs`; no image or capture (its tests build theirs in
-code). It ships no `LICENSE` file of its own (the manifest names the licence); copy one in before publishing if the
+`src/data.rs`, `src/files.rs`, `src/inspect.rs`, `src/main.rs`, `tests/commands.rs`, `tests/files.rs`,
+`tests/inspect.rs`, `tests/robustness.rs`; no image or capture (its tests build theirs in code). It ships no `LICENSE` file of its own (the manifest names the licence); copy one in before publishing if the
 owner wants it.
 
 Re-run both commands before every release and read the lists.
 
-`cargo publish --dry-run` refuses a manifest with `publish = false`, so it is not a check here. `cargo package --list`
-and a local `cargo package` upload nothing and are.
+`cargo package --list` and a local `cargo package` upload nothing and are the checks to use here.
 
 ## What Trusted Publishing is
 
@@ -61,9 +69,9 @@ the repository owner, the repository name, the workflow file name and, optionall
 
 1. Check the names are still free (`https://crates.io/api/v1/crates/wimkit` answers 404 when free; likewise
    `wimkit-cli`). `diskkit/PLAN.md` recorded `wimkit` free on 2026-12-04; names are first come.
-2. Make the manifests publishable. Done already: `description`, `license`, `readme`, `repository`, `keywords` (five),
-   `categories`, `rust-version`, `include`, and the version beside the CLI's path dependency. Not done on purpose:
-   removing `publish = false`. Decide `ROADMAP.md` D1 (real images) first if the release should say more than "pre-MVP".
+2. Make the manifests publishable. Done: `description`, `license`, `readme`, `repository`, `keywords` (five),
+   `categories`, `rust-version`, `include`, the version beside the CLI's path dependency, and (2026-12-05) removing
+   `publish = false`. Decide `ROADMAP.md` D1 (real images) first if the release should say more than "pre-MVP".
 3. `cargo package --list -p wimkit` and `cargo package -p wimkit` (a local package, nothing uploaded); read the list.
 4. The owner publishes `0.1.0` of each crate once with an API token.
 5. On crates.io, for each crate: Settings, Trusted Publishing, Add, GitHub: owner `b1tninja-labs`, repository

@@ -7,6 +7,9 @@ The paper's licence notice forbids reproducing it without Microsoft's permission
 field names, widths and flag values are facts about the format and are recorded as such, and a short `[MS-*]` fact is
 cited by section.
 
+The sections up to "Decisions and assumptions" were written at M0, before any real image. Where one says "unverified" and
+"Real image observed" (at the end) records an observation, the observation is newer and wins.
+
 ## How the corpus was reached
 
 - **The paper.** Microsoft, *Windows Imaging File Format (WIM)*, cover "Last Updated: October 2007", Download Center
@@ -28,8 +31,8 @@ cited by section.
   `integrity.h`, `blob_table.h`; and `https://wimlib.net/compression.html`; no commit id is shown by the raw files).
   These are an implementer's headers, not a citation. Each fact taken from them is marked **secondary**.
   `lookup_table.h` and `NEWS` returned 404.
-- No WIM file of any kind was found under `D:\data`, `D:\reference` or `D:\code`. **No fact below has been checked
-  against a real image.** `wimwire`'s only test image is built by its own test (see "wimwire" below).
+- At M0 no WIM file of any kind was found under `D:\data`, `D:\reference` or `D:\code`, and **no fact had been checked
+  against a real image** (see "Real image observed" for what has been since). `wimwire`'s only test image is built by its own test (see "wimwire" below).
 
 ## Documents
 
@@ -152,8 +155,9 @@ the chunk table's first offset is omitted, the last-chunk rule, and every LZMS b
   cabinet LZX with a 15-bit window (the cabinet chapter, via `cabread`), or something else is therefore **not settled
   by a primary document**. wimlib's `lzx-decompress.c` (read by wimwire, not here) says it is not a cabinet block.
   The E8 file size and the window size a WIM implies are unknown and are the first thing a real image must answer.
-- **Therefore** the `wim.xpress` and `wim.lzx` rows are blocked on a corpus WIM with known contents (see `ROADMAP.md`
-  D1); an XPRESS or LZX decoder written from [MS-XCA] / [MS-PATCH] alone would be a guess about which variant WIM uses.
+- **Therefore**, at M0, the `wim.xpress` and `wim.lzx` rows were blocked on a WIM with known contents (see `ROADMAP.md`
+  D1): a decoder written from [MS-XCA] / [MS-PATCH] alone would have been a guess about which variant WIM uses. A real
+  image has since shown a single XPRESS chunk to be an [MS-XCA] 2.2 stream; LZX is still blocked.
 
 ## Metadata resource (paper, "WIM Metadata Resource", "Security Data", "Directory Entry")
 
@@ -169,8 +173,8 @@ the chunk table's first offset is omitted, the last-chunk rule, and every LZMS b
   `wShortNameLength` 2, `wFileNameLength` 2, `FileName`. **Base size 98, derived.**
 - **Discrepancy:** wimlib's `WIM_DENTRY_DISK_SIZE` is **102** ("up to and including the file name length"), four bytes
   more than the paper's struct sums to. `dentry.h` gives no field list, so the extra four bytes cannot be placed from
-  anything read. `wimwire` uses 98 (`_ENTRY_FIXED`). **Unverified, and a possible defect in `wimwire` on real images**
-  (see below). No directory-entry row may be built until a real image settles it.
+  anything read. `wimwire` uses 98 (`_ENTRY_FIXED`). **Settled 2026-12-13: a real image has 102** (see "Real image
+  observed"), which makes 98 a defect in `wimwire`.
 - The union is selected by `dwAttributes`: reparse tag and reserved when the attribute is `0x400` (read), hard-link id
   otherwise. The paper says "set to 0x400", not "has the 0x400 bit"; **ambiguous**.
 - Times: 64-bit, the paper does not name the epoch (Windows FILETIME is the obvious reading; the XML sample in the
@@ -234,16 +238,18 @@ the owner and `wimwire`'s ROADMAP, not for this crate; nothing in `D:\code\wimwi
 ## Not found
 
 - An `[MS-WIM]` document, and any Microsoft text defining WIM's XPRESS, LZX, LZMS or solid-resource bitstreams.
-- A real `.wim`, `.swm` or `.esd` file on this machine (searched `D:\data`, `D:\reference`, `D:\code`).
+- A real `.wim`, `.swm` or `.esd` file on this machine at M0 (searched `D:\data`, `D:\reference`, `D:\code`). One `.wim`
+  has been read since; no `.swm` or `.esd`.
 - The paper's byte order, an on-disk version value, the ImageTag's eighth byte, the chunk-size field's meaning and the
   security-block length rule: **none stated**; see the tables above.
 
 ## Unverified (summary)
 
-Version values; ImageTag byte 8; the meaning of `dwCompressionSize`; flag bits above `0x40000`; lookup entry width (50
-vs the figure's `wRefCount`); directory-entry base (98 vs 102); alignment (4 vs 8); chunk-table entry meaning (figure,
-not text); stored-raw chunks; the integrity table's coverage; hard-link and empty-file rules; split-part rules;
-whether 10 MB means MiB; GUID byte order; which XPRESS and LZX variants WIM uses; everything about solid and LZMS.
+Version values other than `0x00010d00`; flag bits above `0x40000`; entry alignment where a length is not already a
+multiple of 8; the chunk table of a multi-chunk resource (entry meaning from the figure, not the text); stored-raw chunks;
+the integrity table's coverage; alternate streams, short names, hard links, reparse points and empty files; split-part
+rules; image order with more than one image; whether 10 MB means MiB; GUID byte order; which LZX variant WIM uses;
+everything about solid and LZMS.
 Names: `wimkit` was reported free by `D:\code\diskkit\PLAN.md` on 2026-12-04 (trademarks unchecked).
 
 ## Decisions and assumptions made while building (2026-12-04)
@@ -269,7 +275,13 @@ reverse it. None is a fact about the format.
   error; symbol 256 ends the stream only when all input is consumed and the output is exactly full (otherwise
   `XpressBadEnd`); a stream that would overflow the caller's output is an error. Tests: both [MS-XCA] 3.2 examples
   (rebuilt from the nonzero bytes at their offsets) plus a test-side encoder. Decoding is canonical by length counts, so no
-  2^15-entry table is allocated.
+  2^15-entry table is allocated. One real single-chunk resource has since opened with it (see below).
+- **Resource reader (`src/compressed.rs`):** a chunk whose stored length equals the length it expands to is taken to be
+  stored raw (not stated by any source, not seen in an image); only 32768-byte chunks are read.
+- **Directory tree (`src/metadata.rs`):** the next entry starts at the length rounded up to 8; a subdirectory offset of 0
+  means no children; stream entries follow their directory entry; the 12 bytes at 84 to 95 are exposed uninterpreted;
+  `MAX_DEPTH` 256 and `MAX_ENTRIES` 2^22 are this crate's caps.
+- **Command-line tool:** image N is the Nth metadata entry of the lookup table.
 
 ## Real image observed (2026-12-13)
 
