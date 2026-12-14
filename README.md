@@ -45,14 +45,16 @@ is read-only and bounded. Human output by default, `--json` for one line of JSON
 ```text
 wimkit-cli info path/to/install.wim [--json]
 wimkit-cli list path/to/install.wim [--json] [--images | --resources] [--limit N]
+wimkit-cli list path/to/install.wim --files [--image N] [--json] [--limit N]
+wimkit-cli extract path/to/install.wim --path dir/file [--image N] [-o NEWFILE] [--max-bytes N]
 wimkit-cli extract path/to/install.wim (--hash SHA1HEX | --index N) [-o NEWFILE] [--max-bytes N] [--no-verify]
 wimkit-cli inspect path/to/install.wim
 ```
 
-`extract` writes one *uncompressed* resource to stdout or to a new file (never overwriting), checks its SHA-1 first,
-streams it in 64 KiB pieces and refuses anything above `--max-bytes` (default 1 GiB). A compressed resource says so and
-exits 5. Exit codes: 0 ok, 2 invalid, 3 a size limit was hit, 4 usage or I/O, 5 not supported yet. It cannot list or
-extract *files* by path yet: that needs the directory entry, which waits on a real image (below).
+`extract` writes one file or resource to stdout or to a new file (never overwriting). Stored and XPRESS-compressed
+resources are handled, the SHA-1 is checked before any byte is written, memory stays bounded and anything above
+`--max-bytes` (default 1 GiB) is refused. LZX and solid resources say they are not supported and exit 5. Exit codes:
+0 ok, 2 invalid, 3 a size limit was hit, 4 usage or I/O, 5 not supported yet.
 
 ## What is verified, and what is not (rows `[open]` in `ROADMAP.md`)
 
