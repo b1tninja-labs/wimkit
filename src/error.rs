@@ -98,6 +98,20 @@ pub enum Error {
     XpressOutputOverflow,
     /// An XPRESS end-of-data symbol appears before all input is read and the output is full (`wim.xpress`).
     XpressBadEnd,
+    /// The resource's original size is above the output buffer supplied (`wim.res.uncompressed`).
+    OutputTooSmall,
+    /// The resource is LZX compressed, which this crate does not decode (`wim.lzx`).
+    LzxUnsupported,
+    /// A resource flag this crate does not know is set, such as solid (`wim.solid`).
+    UnknownResourceFlags,
+    /// The WIM's chunk size is not 32768, the only one this crate reads (`wim.hdr.chunk`).
+    ChunkSizeUnsupported,
+    /// A resource is flagged compressed in a WIM whose header names no compression (`wim.hdr.flags`).
+    CompressionNotDeclared,
+    /// A chunk is stored longer than the data it expands to (`wim.res.chunktable`).
+    ChunkStoredTooLong,
+    /// A chunk index is at or past the resource's chunk count (`wim.res.chunktable`).
+    ChunkIndexOutOfRange,
 }
 
 impl fmt::Display for Error {
@@ -160,6 +174,15 @@ impl fmt::Display for Error {
             Self::XpressTruncated => "XPRESS stream ends before its data does",
             Self::XpressOutputOverflow => "XPRESS stream writes past the output buffer",
             Self::XpressBadEnd => "XPRESS end-of-data symbol is out of place",
+            Self::OutputTooSmall => "resource is larger than the output buffer",
+            Self::LzxUnsupported => "LZX compression is not supported",
+            Self::UnknownResourceFlags => "an unknown resource flag is set",
+            Self::ChunkSizeUnsupported => "a chunk size other than 32768 is not supported",
+            Self::CompressionNotDeclared => {
+                "a resource is compressed but the header names no compression"
+            }
+            Self::ChunkStoredTooLong => "a chunk is stored longer than its data",
+            Self::ChunkIndexOutOfRange => "chunk index is past the last chunk",
         };
         f.write_str(text)
     }
