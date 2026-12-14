@@ -14,6 +14,7 @@ mod resource;
 pub mod chunks;
 pub mod compressed;
 pub mod integrity;
+pub mod lzx;
 pub mod metadata;
 pub mod security;
 pub mod sha1;
