@@ -1,6 +1,8 @@
 //! The one real image seen so far (`docs/sources.md` "Real image observed"). It is Microsoft's file and is never
 //! committed: it is read from `WIMKIT_SAMPLE` or a local path, and the tests that need it skip when it is absent.
 
+#![allow(dead_code)]
+
 use wimkit::{Header, LookupEntry, LookupTable};
 
 const DEFAULT_PATH: &str = r"D:\data\wim-samples\drtm-4fcb5cbd7f45.wim";

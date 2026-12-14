@@ -4,6 +4,7 @@
 //! is built; never delete it. The 50-byte entry is derived and unverified (`docs/sources.md`).
 
 mod common;
+mod realsample;
 
 use common::{put16, put32, reshdr};
 use wimkit::{Error, LOOKUP_ENTRY_LEN, LookupEntry, LookupTable};
@@ -59,8 +60,31 @@ fn length_not_a_multiple_of_entry_is_refused() {
 }
 
 #[test]
-#[ignore = "wim.lookup.table: not built"]
-fn entry_width_agrees_with_a_real_image() {}
+fn entry_width_agrees_with_a_real_image() {
+    let Some(file) = realsample::file() else {
+        return;
+    };
+    let header = wimkit::Header::parse(&file).unwrap();
+    // 54 entries of 50 bytes fill the table exactly, and every hash field verifies against its resource's data
+    assert_eq!(header.offset_table.size(), 54 * 50);
+    let table = realsample::lookup(&file);
+    assert_eq!(table.len(), 54);
+    for entry in table.iter() {
+        let mut out = vec![0u8; usize::try_from(entry.resource.original_size()).unwrap()];
+        let n = wimkit::compressed::read_resource(
+            &file,
+            &entry.resource,
+            header.compression,
+            header.compression_size,
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(n, out.len());
+        assert_eq!(wimkit::sha1::sha1(&out), entry.hash);
+        assert_eq!(entry.ref_count, 1);
+        assert_eq!(entry.part_number, 1);
+    }
+}
 
 #[test]
 #[ignore = "wim.lookup.metadata: not built"]

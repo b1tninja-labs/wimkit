@@ -4,6 +4,7 @@
 //! is built; never delete it. Images are hand-built (`tests/common`); none is a real capture.
 
 mod common;
+mod realsample;
 
 use common::{header, put16, put32, reshdr};
 use wimkit::{Compression, Error, Flags, HEADER_LEN, Header, MAX_IMAGE_COUNT};
@@ -204,8 +205,15 @@ fn unused_bytes_are_not_interpreted() {
 }
 
 #[test]
-#[ignore = "wim.hdr.chunk: not built"]
-fn chunk_size_field_agrees_with_a_real_image() {}
+fn chunk_size_field_agrees_with_a_real_image() {
+    let Some(file) = realsample::file() else {
+        return;
+    };
+    let h = Header::parse(&file).unwrap();
+    // the field the paper calls the compressed file size is the chunk size
+    assert_eq!(h.compression_size, 32768);
+    assert_ne!(u64::from(h.compression_size), file.len() as u64);
+}
 
 #[test]
 fn the_four_resource_headers_are_at_their_derived_offsets() {

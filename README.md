@@ -54,20 +54,19 @@ streams it in 64 KiB pieces and refuses anything above `--max-bytes` (default 1 
 exits 5. Exit codes: 0 ok, 2 invalid, 3 a size limit was hit, 4 usage or I/O, 5 not supported yet. It cannot list or
 extract *files* by path yet: that needs the directory entry, which waits on a real image (below).
 
-## What is not done (rows `[open]` in `ROADMAP.md`)
+## What is verified, and what is not (rows `[open]` in `ROADMAP.md`)
 
-- **No real WIM has been checked.** `wim.spec.realimage` is open; the script that builds sample images
-  (`make-samples.ps1`, DISM, elevated) has not been run. Two values are in doubt: the directory-entry base size (98 bytes
-  derived from the paper, 102 in wimlib) and the lookup entry width (50 bytes; the paper's struct and figure disagree).
-- **The directory entry and the file tree** (`wim.meta.dirent` and the rows after it) are not built: they wait on the
-  real image. You cannot yet list files or extract one.
-- **LZX is not built** (`wim.lzx`): no specification fixes which LZX variant a WIM chunk uses, and none has test vectors.
-  **LZMS, solid resources and `.esd` are not specified by any Microsoft document** (`wim.lzms`, `wim.solid`): such files
-  are refused as unsupported, never misread.
-- **XPRESS** is decoded exactly as [MS-XCA] 2.2 describes, but that a WIM chunk is such a stream is unverified
-  (`wim.xpress`).
-- Rows built on an assumption stay `[open]`: the chunk table's 4 GiB entry width, the security block's alignment, the
-  integrity table's covered span, split-set GUIDs, the 8th image-tag byte. `docs/sources.md` lists every assumption.
+One real WIM (XPRESS, 53 small files, written by Windows) has been read. It confirmed the header, the 50-byte lookup
+entry, the **102**-byte directory entry (the paper says 98), and that an XPRESS chunk is an [MS-XCA] 2.2 stream. Not
+covered by it:
+
+- **Multi-chunk resources** (anything above 32 KiB compressed), split sets, integrity tables, alternate streams, short
+  names, hard links, reparse points, and more than one image: built from the paper or left raw, unverified.
+- **LZX is not built** (`wim.lzx`): no specification fixes which LZX variant a WIM chunk uses, and none has test
+  vectors. **LZMS, solid resources and `.esd` are not specified by any Microsoft document** (`wim.lzms`, `wim.solid`):
+  such files are refused as unsupported, never misread.
+- The tests against a real image read a local Microsoft file and skip without it, so CI does not prove them.
+- `docs/sources.md` lists every assumption.
 
 ## Develop
 
