@@ -14,6 +14,9 @@
   expansion.
 - `wimkit-cli`: `info`, `list` and `extract` (uncompressed resources, size-capped, hash-checked) plus `inspect`, all read-only
   and dependency-free; compressed resources report that they are not supported yet.
+- Files with alternate streams list and extract: when a directory entry's hash is all zero the data is the unnamed
+  stream entry's (`DirEntry::data_hash`, `DirEntry::unnamed_stream`), as 7-Zip writes it; no Microsoft-written image
+  with streams has been seen. `tests/sevenzip.rs` compares 7-Zip-written images with their source tree.
 - Release workflow and `docs/publishing.md` prepared (nothing published, no tag pushed).
 - Not done: LZX, LZMS and solid resources; multi-chunk, split, integrity and stream samples.
   See `ROADMAP.md`.

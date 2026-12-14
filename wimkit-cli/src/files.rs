@@ -44,13 +44,20 @@ fn component(name: Name<'_>, json: bool) -> String {
     out
 }
 
-/// The original size of `entry`'s data: 0 for an all-zero hash, `None` when the lookup table does not have it (or
-/// when the hash is zero but stream entries, whose layout is unverified, may hold the data).
-fn size_of(entry: &DirEntry<'_>, sizes: &BTreeMap<[u8; 20], u64>) -> Option<u64> {
-    if entry.hash() == [0; 20] {
-        (entry.stream_count() == 0).then_some(0)
+/// Whether a file's data may be somewhere this tool does not look: no hash, and stream entries none of which is the
+/// unnamed one.
+fn data_unknown(entry: &DirEntry<'_>) -> bool {
+    entry.data_hash() == [0; 20] && entry.stream_count() != 0 && entry.unnamed_stream().is_none()
+}
+
+/// The original size of `entry`'s data: 0 when it has none, `None` when the lookup table does not have it or when
+/// [`data_unknown`].
+fn size_of(entry: &DirEntry<'_>, is_dir: bool, sizes: &BTreeMap<[u8; 20], u64>) -> Option<u64> {
+    let hash = entry.data_hash();
+    if hash == [0; 20] {
+        (is_dir || !data_unknown(entry)).then_some(0)
     } else {
-        sizes.get(&entry.hash()).copied()
+        sizes.get(&hash).copied()
     }
 }
 
@@ -97,8 +104,8 @@ pub fn list_files(path: &str, json: bool, image: usize, limit: usize) -> Result<
         let shown = format!("\\{}", names.join("\\"));
         let is_dir = item.depth == 0 || item.entry.subdir_offset() != 0;
         let kind = if is_dir { "dir" } else { "file" };
-        let size = size_of(&item.entry, &sizes);
-        let hash = hex(&item.entry.hash());
+        let size = size_of(&item.entry, is_dir, &sizes);
+        let hash = hex(&item.entry.data_hash());
         let row = if json {
             format!(
                 "{}{{\"path\":\"{}\",\"kind\":\"{kind}\",\"size\":{},\"hash\":\"{hash}\"}}",
@@ -189,16 +196,16 @@ pub fn find_file(
     if entry.subdir_offset() != 0 {
         return Err(Failure::Invalid("that path is a directory".into()));
     }
-    if entry.hash() == [0; 20] {
-        if entry.stream_count() != 0 {
-            return Err(Failure::Unsupported(
-                "the file's data may be in a stream entry, which is not supported".into(),
-            ));
-        }
+    if data_unknown(&entry) {
+        return Err(Failure::Unsupported(
+            "the file has streams but no unnamed one, so where its data is is not known".into(),
+        ));
+    }
+    if entry.data_hash() == [0; 20] {
         return Ok(None);
     }
     table
-        .find_by_hash(&entry.hash())
+        .find_by_hash(&entry.data_hash())
         .map(Some)
         .map_err(|_| Failure::Invalid("no data resource has the file's hash".into()))
 }
