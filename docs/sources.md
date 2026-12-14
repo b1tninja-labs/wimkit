@@ -270,3 +270,31 @@ reverse it. None is a fact about the format.
   `XpressBadEnd`); a stream that would overflow the caller's output is an error. Tests: both [MS-XCA] 3.2 examples
   (rebuilt from the nonzero bytes at their offsets) plus a test-side encoder. Decoding is canonical by length counts, so no
   2^15-entry table is allocated.
+
+## Real image observed (2026-12-13)
+
+The first real WIM read for this project: `C:\Windows\System32\DrtmAuthTxt.wim`, written by Windows, 25,087 bytes,
+SHA-256 `4fcb5cbd7f458847548a3caa0cf53a390f85a0bdd107c57a69c4cdda573d819e`, a local copy at
+`D:\data\wim-samples\drtm-4fcb5cbd7f45.wim`. It is Microsoft's file: **never committed or redistributed**. Tests read it
+from that path or `WIMKIT_SAMPLE` and skip when it is absent. One XPRESS image, 54 lookup entries, 53 files, no
+integrity table, no split, no alternate streams, no short names, no hard links, no reparse points, and no resource above
+32 KiB.
+
+| Fact observed | Value | Replaces |
+|---|---|---|
+| Image tag | `MSWIM` and three zero bytes | the unverified eighth byte |
+| `cbSize`, version | 208 (`0xd0`), `0x00010d00` | derived 208; wimlib's `0x10d00` |
+| Header flags | `0x20082`: compression, reparse-point fixup, XPRESS | |
+| `dwCompressionSize` | `0x8000` = 32768: **the chunk size**, not the file size | the paper's "size of the compressed file" |
+| Lookup table | uncompressed, 54 x **50** bytes; its own resource header carries the metadata flag (`0x02`) | the derived 50; the paper figure's `wRefCount` |
+| Metadata resource | flags `0x06`, 2676 stored, 8616 original: **a single XPRESS chunk with no chunk table, and `xpress::decompress` ([MS-XCA] 2.2) opens it; the SHA-1 matches the lookup entry** | the unverified XPRESS mapping |
+| Files that did not shrink | compressed flag clear, stored size equals original (all 53) | |
+| Security block | `dwTotalLength` 460 = 8 + 2 x 8 + 252 + 184, so it includes head, table and descriptors; the root entry is at 464 (rounded up to 8) | two assumptions |
+| Directory entry | **102 bytes base** (wimlib), not the paper's 98. Offsets: length 0 (8), attributes 8 (4), security id 12 (4), subdir offset 16 (8), reserved 24 and 32, times 40/48/56, SHA-1 64 (20), then 12 bytes 84 to 95 that are all zero here (the reparse/hard-link union and four more bytes whose position is **not** settled), stream count 96 (2), short-name length 98 (2), name length 100 (2), name from **102** (UTF-16LE, lengths in bytes), a 2-byte NUL | the 98-versus-102 doubt |
+| Entry length | (102 + name + 2) rounded up to 8, for all 53 files and the root (name length 0, length 104) | "four-byte aligned" |
+| Directory | the root's subdir offset points to its first child from the start of the metadata; children are consecutive; 8 zero bytes end them (here exactly at the end of the resource) | |
+| Times | 64-bit values consistent with Windows FILETIME in 2026 | (still not proof of the epoch) |
+
+**Still unverified:** chunk tables (no multi-chunk resource), alternate streams, short names, hard links, reparse points,
+split sets, integrity coverage, more than one image (ordering), LZX, LZMS and solid resources. `wimwire` hard-codes 98
+for the directory entry, so it misreads file names in a real image; that is a finding for `wimwire`, not changed here.

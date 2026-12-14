@@ -12,7 +12,9 @@ mod lookup;
 mod resource;
 
 pub mod chunks;
+pub mod compressed;
 pub mod integrity;
+pub mod metadata;
 pub mod security;
 pub mod sha1;
 pub mod split;
