@@ -98,6 +98,28 @@ pub enum Error {
     XpressOutputOverflow,
     /// An XPRESS end-of-data symbol appears before all input is read and the output is full (`wim.xpress`).
     XpressBadEnd,
+    /// The metadata resource has no root directory entry after its security block (`wim.meta.dirent`).
+    MetadataNoRoot,
+    /// A directory entry's length is below its 102-byte base plus its name (`wim.meta.dirent`).
+    DirEntryTooShort,
+    /// A directory entry's length runs past the metadata resource (`wim.meta.dirent`).
+    DirEntryPastResource,
+    /// A directory or stream name has an odd number of bytes, so it is not UTF-16 (`wim.meta.names`).
+    NameLengthOdd,
+    /// A directory runs to the end of the resource without its 8-byte zero (`wim.meta.walk`).
+    DirectoryUnterminated,
+    /// A subdirectory offset points before the root entry or past the resource (`wim.meta.walk`).
+    SubdirOffsetOutOfRange,
+    /// A subdirectory offset leads back to a directory that is being walked (`wim.meta.walk`).
+    DirectoryLoop,
+    /// The tree is deeper than [`crate::metadata::MAX_DEPTH`] (`wim.meta.walk`).
+    DirectoryTooDeep,
+    /// The tree has more entries than [`crate::metadata::MAX_ENTRIES`] (`wim.meta.walk`).
+    TooManyEntries,
+    /// A stream entry's length is below its base plus its name (`wim.meta.streams`).
+    StreamEntryTooShort,
+    /// A stream entry, or the stream count, runs past the metadata resource (`wim.meta.streams`).
+    StreamPastResource,
 }
 
 impl fmt::Display for Error {
@@ -160,6 +182,17 @@ impl fmt::Display for Error {
             Self::XpressTruncated => "XPRESS stream ends before its data does",
             Self::XpressOutputOverflow => "XPRESS stream writes past the output buffer",
             Self::XpressBadEnd => "XPRESS end-of-data symbol is out of place",
+            Self::MetadataNoRoot => "metadata has no root directory entry",
+            Self::DirEntryTooShort => "directory entry length is below its base and name",
+            Self::DirEntryPastResource => "directory entry runs past the metadata resource",
+            Self::NameLengthOdd => "name has an odd number of bytes",
+            Self::DirectoryUnterminated => "directory has no end marker",
+            Self::SubdirOffsetOutOfRange => "subdirectory offset is outside the directory data",
+            Self::DirectoryLoop => "directory tree has a loop",
+            Self::DirectoryTooDeep => "directory tree is deeper than the cap",
+            Self::TooManyEntries => "directory tree has more entries than the cap",
+            Self::StreamEntryTooShort => "stream entry length is below its base and name",
+            Self::StreamPastResource => "stream entry runs past the metadata resource",
         };
         f.write_str(text)
     }
