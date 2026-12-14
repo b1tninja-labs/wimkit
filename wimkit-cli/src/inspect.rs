@@ -6,7 +6,7 @@ use std::fs::File;
 use wimkit::xml::Xml;
 use wimkit::{Header, LookupTable, ResourceHeader};
 
-use crate::common::{Failure, MAX_RESOURCE, Wim, json_escape, read_range};
+use crate::common::{Failure, MAX_RESOURCE, Wim, json_escape, read_range, refused};
 
 /// The most lookup entries listed in the output.
 const MAX_LISTED: usize = 256;
@@ -172,7 +172,7 @@ fn xml_json(
     }
     let bytes = read_range(file, res.offset(), res.size(), file_len)?;
     let max = usize::try_from(MAX_RESOURCE).unwrap_or(usize::MAX);
-    let xml = Xml::new(&bytes, max).map_err(|e| Failure::Invalid(e.to_string()))?;
+    let xml = Xml::new(&bytes, max).map_err(refused)?;
     out.push('[');
     for (i, image) in xml.images().enumerate() {
         if i > 0 {

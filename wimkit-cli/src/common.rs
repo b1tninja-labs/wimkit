@@ -44,6 +44,18 @@ impl Failure {
     }
 }
 
+/// A library error from reading a structure: one of the library's own caps is a limit, anything else is damage.
+pub fn refused(e: Error) -> Failure {
+    match e {
+        Error::ImageCountTooLarge
+        | Error::XmlTooLarge
+        | Error::XmlTooDeep
+        | Error::DirectoryTooDeep
+        | Error::TooManyEntries => Failure::Limit(e.to_string()),
+        _ => Failure::Invalid(e.to_string()),
+    }
+}
+
 impl From<std::io::Error> for Failure {
     fn from(e: std::io::Error) -> Self {
         Self::Io(e.to_string())
@@ -89,7 +101,7 @@ impl Wim {
         let header = Header::parse(&head).map_err(|e| match e {
             // LZMS, the compression of solid images, has a header bit of its own.
             Error::UnknownCompressionBit => Failure::Unsupported(e.to_string()),
-            _ => Failure::Invalid(e.to_string()),
+            _ => refused(e),
         })?;
         Ok(Self { file, len, header })
     }

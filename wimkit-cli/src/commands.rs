@@ -11,7 +11,7 @@ use wimkit::xml::Xml;
 use wimkit::{Compression, Flags, LookupEntry, LookupTable, ResourceHeader};
 
 use crate::args::{Extract, Selector};
-use crate::common::{Failure, MAX_RESOURCE, Wim, hex, json_escape, parse_hash, table_of};
+use crate::common::{Failure, MAX_RESOURCE, Wim, hex, json_escape, parse_hash, refused, table_of};
 use crate::data::for_each_piece;
 use crate::files::{find_file, printable};
 
@@ -188,7 +188,7 @@ fn images_section(wim: &mut Wim) -> Result<Section, Failure> {
     match wim.xml_bytes() {
         Ok(Some(bytes)) => {
             let max = usize::try_from(MAX_RESOURCE).unwrap_or(usize::MAX);
-            let xml = Xml::new(&bytes, max).map_err(|e| Failure::Invalid(e.to_string()))?;
+            let xml = Xml::new(&bytes, max).map_err(refused)?;
             for (i, image) in xml.images().enumerate() {
                 let image = image.map_err(|e| Failure::Invalid(e.to_string()))?;
                 let name: String = image

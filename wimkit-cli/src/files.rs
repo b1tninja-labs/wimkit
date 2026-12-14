@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use wimkit::metadata::{DirEntry, Metadata, Name};
 use wimkit::{LookupEntry, LookupTable, ResourceHeader};
 
-use crate::common::{Failure, Wim, hex, json_escape, must_escape, table_of};
+use crate::common::{Failure, Wim, hex, json_escape, must_escape, refused, table_of};
 use crate::data::metadata_of;
 
 /// The most bytes of entry rows `list --files` builds: a deep tree of long names repeats its paths, so the entry
@@ -89,7 +89,7 @@ pub fn list_files(path: &str, json: bool, image: usize, limit: usize) -> Result<
             cut = Some(format!("the file listing was cut at {limit} entries"));
             break;
         }
-        let item = item.map_err(|e| Failure::Invalid(e.to_string()))?;
+        let item = item.map_err(refused)?;
         names.truncate(item.depth.saturating_sub(1));
         if item.depth > 0 {
             names.push(component(item.entry.name(), json));
