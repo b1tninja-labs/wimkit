@@ -774,7 +774,12 @@ fn what_is_not_supported_exits_5() {
     // metadata in another part of a split set
     let mut away = meta_of(raw(&metadata(tree())));
     away.part = 2;
-    let p = write_temp("away.wim", &image(&[away]));
+    let mut img = image(&[away]);
+    // as a one-part file, part 2 cannot exist: the file is invalid, not split
+    let p = write_temp("badaway.wim", &img);
+    assert_eq!(code(&["list", &p, "--files"]), 2);
+    put(&mut img, 42, &2u16.to_le_bytes());
+    let p = write_temp("away.wim", &img);
     assert_eq!(code(&["list", &p, "--files"]), 5);
 }
 
