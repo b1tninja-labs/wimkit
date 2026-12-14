@@ -90,7 +90,7 @@ fn inspect_prints_one_line_of_json() {
         "\"index\":1",
         "\"name\":\"test \\\"q\\\"\"",
         "\"dir_count\":3",
-        "unverified against a real image",
+        "checked against one real XPRESS image only",
     ] {
         assert!(stdout.contains(needle), "missing {needle} in {stdout}");
     }

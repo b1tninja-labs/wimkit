@@ -1,7 +1,6 @@
 //! Real-image checks (docs/sources.md "Unverified (summary)").
 //!
-//! Every test here is an `#[ignore]` stub: the row named in its reason is not built (ROADMAP.md).
-//! Fill a stub in when its row is built; never delete it.
+//! The test reads a local Microsoft sample and skips without it (`tests/realsample`).
 
 mod realsample;
 

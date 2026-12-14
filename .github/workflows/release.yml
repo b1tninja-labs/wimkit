@@ -1,9 +1,9 @@
 name: release
 # Publishes to crates.io with Trusted Publishing (OIDC): no API token is stored in this repository.
 # It runs only when a version tag is pushed, and only after the same checks as `ci` pass.
-# See docs/publishing.md for the one-time setup on crates.io and GitHub. Until `publish = false` is removed from the
-# member manifests, `cargo publish` refuses, which is the intended safety. Do not push a v* tag before the owner has
-# done that setup.
+# See docs/publishing.md for the one-time setup on crates.io and GitHub. The manifests are publishable, so a v* tag
+# really publishes once trusted publishing exists: the `release` environment approval is the only other gate. Do not
+# push a v* tag before the owner has set both up.
 on:
   push:
     tags: ['v*']

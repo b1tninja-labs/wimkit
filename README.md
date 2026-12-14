@@ -67,8 +67,8 @@ covered by it:
 
 - **Multi-chunk resources** (a compressed resource that expands to more than 32 KiB), split sets, integrity tables, alternate streams, short
   names, hard links, reparse points, and more than one image: built from the paper or left raw, unverified.
-- **LZX is not built** (`wim.lzx`): no specification fixes which LZX variant a WIM chunk uses, and none has test
-  vectors. **LZMS, solid resources and `.esd` are not specified by any Microsoft document** (`wim.lzms`, `wim.solid`):
+- **LZX in a WIM is not supported** (`wim.lzx`): a cabinet LZX decoder is built and tested against `makecab`, but it is
+  unknown whether a WIM chunk uses that framing. **LZMS, solid resources and `.esd` are not specified by any Microsoft document** (`wim.lzms`, `wim.solid`):
   such files are refused as unsupported, never misread.
 - The tests against a real image read a local Microsoft file and skip without it, so CI does not prove them.
 - `docs/sources.md` lists every assumption.

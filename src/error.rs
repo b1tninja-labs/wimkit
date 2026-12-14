@@ -80,7 +80,7 @@ pub enum Error {
     MetadataCountMismatch,
     /// No lookup entry has the requested hash (`wim.lookup.hash`).
     HashNotFound,
-    /// The resource is compressed; this crate reads only uncompressed resources (`wim.res.uncompressed`).
+    /// The resource is compressed and the caller asked for its stored bytes (`wim.res.uncompressed`).
     CompressedResource,
     /// An uncompressed resource's stored size differs from its original size (`wim.res.uncompressed`).
     ResourceSizeMismatch,

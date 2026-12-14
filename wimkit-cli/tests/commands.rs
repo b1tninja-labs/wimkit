@@ -114,7 +114,7 @@ fn info_human_and_json() {
         "lookup:      2 entries, 1 metadata",
         "xml data:    ",
         "integrity:   absent",
-        "unverified against a real image",
+        "checked against one real XPRESS image only",
     ] {
         assert!(out.contains(needle), "missing {needle:?} in {out}");
     }

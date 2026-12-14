@@ -1,7 +1,8 @@
 //! Read-only, sans-I/O reader for Windows Imaging (WIM) files.
 //!
 //! Layouts come from the October 2007 paper and are recorded, with what is read, derived or unverified, in
-//! `docs/sources.md`. Nothing here is confirmed against a real image yet (`ROADMAP.md`, `wim.spec.realimage`).
+//! `docs/sources.md`. One real XPRESS image has confirmed part of it;
+//! the rest is unverified (`ROADMAP.md`, `wim.spec.realimage`).
 //! The core does no I/O: the caller supplies bytes.
 #![no_std]
 #![doc = include_str!("../README.md")]

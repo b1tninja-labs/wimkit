@@ -52,7 +52,7 @@ pub fn inspect(path: &str) -> Result<String, Failure> {
     }
     out.push_str("}},\"notes\":[");
     let mut notes: Vec<&str> =
-        vec!["layouts are derived from the paper and unverified against a real image"];
+        vec!["layouts are from the paper, checked against one real XPRESS image only"];
 
     out.push_str("],\"lookup\":");
     lookup_json(&mut file, &header, len, &mut out, &mut notes)?;

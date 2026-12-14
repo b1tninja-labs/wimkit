@@ -145,7 +145,7 @@ pub fn info(path: &str, json: bool) -> Result<String, Failure> {
         let _ = writeln!(out, "integrity:   {}", present(h.integrity.size()));
         let _ = write!(
             out,
-            "note:        layouts are derived from the paper and unverified against a real image"
+            "note:        layouts are from the paper, checked against one real XPRESS image only"
         );
     }
     Ok(out)

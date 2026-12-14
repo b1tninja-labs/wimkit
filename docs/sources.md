@@ -310,3 +310,23 @@ integrity table, no split, no alternate streams, no short names, no hard links, 
 **Still unverified:** chunk tables (no multi-chunk resource), alternate streams, short names, hard links, reparse points,
 split sets, integrity coverage, more than one image (ordering), LZX, LZMS and solid resources. `wimwire` hard-codes 98
 for the directory entry, so it misreads file names in a real image; that is a finding for `wimwire`, not changed here.
+
+## 7-Zip images (secondary, 2026-12-13)
+
+Uncompressed WIMs written by 7-Zip 26.00, a third party, from synthetic trees (`D:\data\wim-samples\sevenzip\`, not
+committed; `tests/sevenzip.rs` skips without them). Secondary evidence: it shows what one other writer does, not what
+Windows does. A stream entry is 38 bytes before its name (SHA-1 at 16, name length at 36, name at 38), then a 2-byte NUL
+even for an empty name, length rounded up to 8 (the rounding and NUL are from a raw dump, not asserted). A file with
+streams has an all-zero hash in the directory entry and an unnamed stream first; a directory with a stream has none. A
+hard-link pair shares 8 bytes at offset 88 (bytes 84 to 87 zero). A security block with no descriptors is total length 8,
+count 0. Metadata entries stayed in image order.
+
+## Cabinet LZX against `makecab` output (2026-12-13)
+
+`src/lzx.rs` reproduces vectors compressed by Windows' own `makecab` (window 2^15, synthetic content, committed under
+`tests/lzx_vectors/`). Where [MS-PATCH] and the 1997 cabinet chapter differ, the real output decided: an aligned block
+carries the aligned tree first and keeps the length tree; a length delta is `(previous - code) mod 17`; code 19 takes one
+value for the whole run; the aligned tree is used from 3 footer bits up; an odd-length uncompressed block has a pad byte;
+E8 reversal leaves the last 10 bytes and skips the 4 operand bytes. **None of this is a statement about WIM**: whether a
+WIM LZX chunk uses this framing is unknown.
+

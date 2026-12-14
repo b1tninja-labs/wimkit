@@ -2,8 +2,8 @@ use crate::Error;
 use crate::resource::{RESOURCE_HEADER_LEN, ResourceHeader};
 
 /// Bytes in a lookup table entry: a 24-byte resource header, a 2-byte part number, a 4-byte reference count and a
-/// 20-byte SHA-1. **Derived and unverified**: the paper's struct says the reference count is a DWORD, its figure
-/// says WORD (which would make 48). `docs/sources.md` "Lookup table", `ROADMAP.md` `wim.lookup.table`.
+/// 20-byte SHA-1. Confirmed on a real image (54 entries of 50 bytes): the paper's
+/// figure, which would make 48, is wrong. `docs/sources.md` "Lookup table", `ROADMAP.md` `wim.lookup.table`.
 pub const LOOKUP_ENTRY_LEN: usize = 50;
 
 /// One lookup table entry (`wim.lookup.table`).

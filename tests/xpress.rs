@@ -1,16 +1,23 @@
 //! XPRESS (LZ77+Huffman, [MS-XCA] 2.2.4) decoder tests (wim.xpress).
 //!
-//! These test the algorithm as [MS-XCA] describes it. Whether a WIM chunk is such a stream is unverified, so
-//! `decodes_a_real_xpress_chunk` stays an ignored stub until a real XPRESS WIM exists.
+//! These test the algorithm as [MS-XCA] describes it; `decodes_a_real_xpress_chunk` opens a chunk of a real WIM and
+//! skips when the local sample is absent.
 
 #![allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
+
+mod realsample;
 
 use wimkit::Error;
 use wimkit::xpress::decompress;
 
 #[test]
-#[ignore = "wim.xpress: not built (needs a real XPRESS WIM; whether a WIM chunk is an [MS-XCA] 2.2 stream is unverified)"]
-fn decodes_a_real_xpress_chunk() {}
+fn decodes_a_real_xpress_chunk() {
+    let Some(file) = realsample::file() else {
+        return;
+    };
+    // `metadata` decompresses the one chunk with `xpress::decompress` and checks its SHA-1
+    assert_eq!(realsample::metadata(&file).len(), 8616);
+}
 
 /// Build a 256-byte table from (symbol, length) pairs.
 fn table(lengths: &[(usize, u8)]) -> Vec<u8> {

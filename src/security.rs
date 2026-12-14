@@ -4,7 +4,8 @@
 //! `dwTotalLength` (4 bytes), `dwNumEntries` (4), `dwNumEntries` 8-byte descriptor lengths, then the descriptors
 //! back to back. Little-endian is assumed (the paper states no byte order).
 //!
-//! Assumptions, all **unverified** against a real image (`wim.spec.realimage`):
+//! Choices the paper leaves open. One real image agrees with the first two readings (`docs/sources.md`, "Real
+//! image observed"); the empty case below has not been seen:
 //!
 //! - `dwTotalLength` counts the 8-byte head, the length table and the descriptors. The paper says only "the total
 //!   length of the table". What it is for an image with no descriptors is not stated; 8 (head only) is accepted and
