@@ -1,9 +1,10 @@
 //! The `info`, `list` and `extract` subcommands. Read-only: nothing here writes, repairs or reformats an image.
-//! `extract` streams a resource in fixed 64 KiB pieces, so memory stays bounded whatever the resource size.
+//! `extract` streams a resource in pieces of at most 64 KiB, so memory stays bounded whatever the resource size.
 
 use std::fmt::Write as _;
 use std::fs::OpenOptions;
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::Write;
+use std::path::Path;
 
 use wimkit::sha1::Sha1;
 use wimkit::xml::Xml;
@@ -11,9 +12,8 @@ use wimkit::{Compression, Flags, LookupEntry, LookupTable, ResourceHeader};
 
 use crate::args::{Extract, Selector};
 use crate::common::{Failure, MAX_RESOURCE, Wim, hex, json_escape, parse_hash, table_of};
-
-/// Size of the copy buffer for `extract`.
-const CHUNK: usize = 64 * 1024;
+use crate::data::for_each_piece;
+use crate::files::{find_file, printable};
 
 const FLAG_NAMES: [(u32, &str); 9] = [
     (Flags::COMPRESSION, "compression"),
@@ -220,7 +220,11 @@ fn images_section(wim: &mut Wim) -> Result<Section, Failure> {
                     sec.text,
                     "  {:>3}  {}  dirs {}  files {}  bytes {}",
                     image.index(),
-                    if name.is_empty() { "(no name)" } else { &name },
+                    if name.is_empty() {
+                        "(no name)".to_string()
+                    } else {
+                        printable(&name)
+                    },
                     shown(counts[0].1),
                     shown(counts[1].1),
                     shown(counts[2].1),
@@ -353,99 +357,80 @@ pub struct Extracted {
     pub verified: bool,
 }
 
-fn select(table: &LookupTable<'_>, sel: &Selector) -> Result<LookupEntry, Failure> {
+/// The entry to extract; `None` is an empty file, which has none.
+fn select(
+    wim: &mut Wim,
+    table: &LookupTable<'_>,
+    sel: &Selector,
+) -> Result<Option<LookupEntry>, Failure> {
     match sel {
         Selector::Hash(text) => {
             let hash = parse_hash(text)
                 .ok_or_else(|| Failure::Io("--hash needs 40 hexadecimal digits".into()))?;
             table
                 .find_by_hash(&hash)
+                .map(Some)
                 .map_err(|_| Failure::Invalid("no data resource has that hash".into()))
         }
         Selector::Index(i) => table
             .get(*i)
+            .map(Some)
             .ok_or_else(|| Failure::Invalid("there is no lookup entry with that index".into())),
+        Selector::Path { path, image } => find_file(wim, table, path, *image),
     }
 }
 
-/// `extract`: write one uncompressed resource to stdout or a new file, with a size cap and a hash check.
+fn sink_for(out: Option<&Path>) -> Result<Box<dyn Write>, Failure> {
+    Ok(match out {
+        Some(p) => Box::new(OpenOptions::new().write(true).create_new(true).open(p)?),
+        None => Box::new(std::io::stdout().lock()),
+    })
+}
+
+/// `extract`: write one resource, decompressed if it is XPRESS, to stdout or a new file, with a size cap and a hash
+/// check.
 pub fn extract(path: &str, opts: &Extract) -> Result<Extracted, Failure> {
     let mut wim = Wim::open(path)?;
     let bytes = wim
         .lookup_bytes()?
         .ok_or_else(|| Failure::Invalid("the lookup table is empty".into()))?;
     let table = table_of(&bytes)?;
-    let entry = select(&table, &opts.selector)?;
-    let res = entry.resource;
-
-    if res.is_compressed() {
-        return Err(Failure::Unsupported(
-            "the resource is compressed; compressed resources are not supported yet".into(),
-        ));
-    }
-    if entry.part_number != wim.header.part_number {
-        return Err(Failure::Unsupported(
-            "the resource is in another part of a split set; open that part".into(),
-        ));
-    }
-    if res.size() != res.original_size() {
-        return Err(Failure::Invalid(
-            "stored size differs from the original size".into(),
-        ));
-    }
-    if res.size() > opts.max_bytes {
+    let Some(entry) = select(&mut wim, &table, &opts.selector)? else {
+        sink_for(opts.out.as_deref())?.flush()?;
+        return Ok(Extracted {
+            bytes: 0,
+            sha1: hex(&Sha1::new().finalize()),
+            verified: false,
+        });
+    };
+    let size = entry.resource.original_size();
+    if size > opts.max_bytes {
         return Err(Failure::Limit(format!(
-            "the resource is {} bytes, above --max-bytes {}",
-            res.size(),
+            "the resource is {size} bytes, above --max-bytes {}",
             opts.max_bytes
         )));
     }
-    if res.check_range(wim.len, u64::MAX).is_err() {
-        return Err(Failure::Invalid(
-            "the resource lies outside the file".into(),
-        ));
-    }
 
-    // Pass 1: hash the range in fixed pieces and compare, before any byte is written.
-    let digest = hash_range(&mut wim, res.offset(), res.size())?;
+    // Pass 1: read (and decompress) everything, hash and compare, before any byte is written.
+    let mut sha = Sha1::new();
+    for_each_piece(&mut wim, &entry, |piece| {
+        sha.update(piece);
+        Ok(())
+    })?;
+    let digest = sha.finalize();
     if opts.verify && digest != entry.hash {
         return Err(Failure::Invalid(
             "the resource does not match its SHA-1 in the lookup table; nothing was written".into(),
         ));
     }
 
-    // Pass 2: copy the range, again in fixed pieces.
-    wim.file.seek(SeekFrom::Start(res.offset()))?;
-    let mut remaining = res.size();
-    let mut buf = vec![0u8; CHUNK];
-    let mut sink: Box<dyn Write> = match &opts.out {
-        Some(p) => Box::new(OpenOptions::new().write(true).create_new(true).open(p)?),
-        None => Box::new(std::io::stdout().lock()),
-    };
-    while remaining > 0 {
-        let want = usize::try_from(remaining.min(CHUNK as u64)).unwrap_or(CHUNK);
-        wim.file.read_exact(&mut buf[..want])?;
-        sink.write_all(&buf[..want])?;
-        remaining -= want as u64;
-    }
+    // Pass 2: the same again, writing.
+    let mut sink = sink_for(opts.out.as_deref())?;
+    for_each_piece(&mut wim, &entry, |piece| Ok(sink.write_all(piece)?))?;
     sink.flush()?;
     Ok(Extracted {
-        bytes: res.size(),
+        bytes: size,
         sha1: hex(&digest),
         verified: opts.verify,
     })
-}
-
-fn hash_range(wim: &mut Wim, offset: u64, size: u64) -> Result<[u8; 20], Failure> {
-    wim.file.seek(SeekFrom::Start(offset))?;
-    let mut sha = Sha1::new();
-    let mut buf = vec![0u8; CHUNK];
-    let mut remaining = size;
-    while remaining > 0 {
-        let want = usize::try_from(remaining.min(CHUNK as u64)).unwrap_or(CHUNK);
-        wim.file.read_exact(&mut buf[..want])?;
-        sha.update(&buf[..want]);
-        remaining -= want as u64;
-    }
-    Ok(sha.finalize())
 }

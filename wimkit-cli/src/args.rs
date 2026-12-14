@@ -8,11 +8,15 @@ use crate::commands::Part;
 pub const USAGE: &str = "usage:
   wimkit-cli info <file> [--json]
   wimkit-cli list <file> [--json] [--images | --resources] [--limit N]
-  wimkit-cli extract <file> (--hash SHA1HEX | --index N) [-o FILE] [--max-bytes N] [--no-verify]
+  wimkit-cli list <file> --files [--image N] [--json] [--limit N]
+  wimkit-cli extract <file> (--hash SHA1HEX | --index N | --path PATH [--image N])
+                     [-o FILE] [--max-bytes N] [--no-verify]
   wimkit-cli inspect <file>            (the full report as one line of JSON)
 
 Read-only: no command writes, repairs or reformats an image. extract writes the resource to stdout, or to a NEW file
-given with -o (an existing file is never overwritten). Compressed resources are reported as not supported yet.
+given with -o (an existing file is never overwritten). XPRESS resources are decompressed; LZX and solid ones are
+reported as not supported yet. --path is a file inside image N (default 1), with \\ or / between names, matched
+case-sensitively.
 Exit codes: 0 ok, 2 invalid file or structure, 3 a size limit was hit, 4 usage or I/O error, 5 not supported yet.";
 
 /// Default cap on `extract` output.
@@ -27,6 +31,8 @@ pub enum Selector {
     Hash(String),
     /// By position in the lookup table.
     Index(usize),
+    /// By the path of a file inside an image.
+    Path { path: String, image: usize },
 }
 
 /// Options of `extract`.
@@ -56,6 +62,13 @@ pub enum Command {
         part: Part,
         limit: usize,
     },
+    /// `list <file> --files`.
+    ListFiles {
+        path: String,
+        json: bool,
+        image: usize,
+        limit: usize,
+    },
     /// `extract <file> ...`.
     Extract { path: String, opts: Extract },
 }
@@ -64,6 +77,28 @@ fn number(flag: &str, value: Option<&String>) -> Result<u64, String> {
     let text = value.ok_or_else(|| format!("{flag} needs a value"))?;
     text.parse::<u64>()
         .map_err(|_| format!("{flag} needs a whole number, got {text:?}"))
+}
+
+/// The one selector `extract` was given.
+fn selector(
+    hash: Option<String>,
+    index: Option<usize>,
+    path: Option<String>,
+    image: Option<usize>,
+) -> Result<Selector, String> {
+    if image.is_some() && path.is_none() {
+        return Err("--image needs --path".into());
+    }
+    match (hash, index, path) {
+        (Some(h), None, None) => Ok(Selector::Hash(h)),
+        (None, Some(i), None) => Ok(Selector::Index(i)),
+        (None, None, Some(path)) => Ok(Selector::Path {
+            path,
+            image: image.unwrap_or(1),
+        }),
+        (None, None, None) => Err("extract needs --hash, --index or --path".into()),
+        _ => Err("give only one of --hash, --index and --path".into()),
+    }
 }
 
 /// Parse the arguments after the program name.
@@ -83,6 +118,9 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
     let mut out: Option<PathBuf> = None;
     let mut max_bytes = DEFAULT_MAX_BYTES;
     let mut verify = true;
+    let mut files = false;
+    let mut image: Option<usize> = None;
+    let mut file_path: Option<String> = None;
 
     let mut it = args[1..].iter();
     while let Some(arg) = it.next() {
@@ -90,6 +128,15 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             "--json" if matches!(command.as_str(), "info" | "list") => json = true,
             "--images" if command == "list" => part = Part::Images,
             "--resources" if command == "list" => part = Part::Resources,
+            "--files" if command == "list" => files = true,
+            "--image" if matches!(command.as_str(), "list" | "extract") => {
+                let n = number("--image", it.next())?;
+                let n = usize::try_from(n).ok().filter(|n| *n > 0);
+                image = Some(n.ok_or("--image counts from 1")?);
+            }
+            "--path" if command == "extract" => {
+                file_path = Some(it.next().ok_or("--path needs a value")?.clone());
+            }
             "--limit" if command == "list" => {
                 let n = number("--limit", it.next())?;
                 limit = usize::try_from(n)
@@ -123,6 +170,18 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
     match command.as_str() {
         "inspect" => Ok(Command::Inspect { path }),
         "info" => Ok(Command::Info { path, json }),
+        "list" if files => {
+            if part != Part::Both {
+                return Err("--files does not go with --images or --resources".into());
+            }
+            Ok(Command::ListFiles {
+                path,
+                json,
+                image: image.unwrap_or(1),
+                limit,
+            })
+        }
+        "list" if image.is_some() => Err("--image needs --files".into()),
         "list" => Ok(Command::List {
             path,
             json,
@@ -130,12 +189,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             limit,
         }),
         "extract" => {
-            let selector = match (hash, index) {
-                (Some(h), None) => Selector::Hash(h),
-                (None, Some(i)) => Selector::Index(i),
-                (None, None) => return Err("extract needs --hash or --index".into()),
-                (Some(_), Some(_)) => return Err("give --hash or --index, not both".into()),
-            };
+            let selector = selector(hash, index, file_path, image)?;
             Ok(Command::Extract {
                 path,
                 opts: Extract {
