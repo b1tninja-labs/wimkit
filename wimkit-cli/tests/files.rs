@@ -124,7 +124,8 @@ fn chunked(data: &[u8]) -> Vec<u8> {
 struct Node {
     name: Vec<u16>,
     hash: [u8; 20],
-    streams: u16,
+    /// Stream entries: name and data hash.
+    streams: Vec<(&'static str, [u8; 20])>,
     children: Option<Vec<Node>>,
 }
 
@@ -132,7 +133,7 @@ fn node(name: &str, hash: [u8; 20], children: Option<Vec<Node>>) -> Node {
     Node {
         name: name.encode_utf16().collect(),
         hash,
-        streams: 0,
+        streams: Vec::new(),
         children,
     }
 }
@@ -152,15 +153,21 @@ fn entry(n: &Node) -> Vec<u8> {
     let mut e = vec![0; len];
     put(&mut e, 0, &(len as u64).to_le_bytes());
     put(&mut e, 64, &n.hash);
-    put(&mut e, 96, &n.streams.to_le_bytes());
+    put(&mut e, 96, &(n.streams.len() as u16).to_le_bytes());
     put(&mut e, 100, &(name_len as u16).to_le_bytes());
     for (i, unit) in n.name.iter().enumerate() {
         put(&mut e, 102 + 2 * i, &unit.to_le_bytes());
     }
-    // unnamed, empty stream entries
-    for _ in 0..n.streams {
-        let mut s = vec![0; 40];
-        put(&mut s, 0, &38u64.to_le_bytes());
+    for (stream, hash) in &n.streams {
+        let units: Vec<u16> = stream.encode_utf16().collect();
+        let length = (38 + units.len() * 2 + 2).next_multiple_of(8);
+        let mut s = vec![0; length];
+        put(&mut s, 0, &(length as u64).to_le_bytes());
+        put(&mut s, 16, hash);
+        put(&mut s, 36, &(units.len() as u16 * 2).to_le_bytes());
+        for (i, unit) in units.iter().enumerate() {
+            put(&mut s, 38 + 2 * i, &unit.to_le_bytes());
+        }
         e.extend(s);
     }
     e
@@ -475,7 +482,7 @@ fn names_are_escaped_for_a_terminal_and_kept_in_json() {
     nodes.push(Node {
         name: vec![u16::from(b's'), 0xD800],
         hash: [0; 20],
-        streams: 0,
+        streams: Vec::new(),
         children: None,
     });
     let p = write_temp("names.wim", &with_tree(nodes));
@@ -558,7 +565,7 @@ fn sizes_come_from_the_first_data_entry_with_the_hash() {
 #[test]
 fn a_zero_hash_with_stream_entries_is_not_called_empty() {
     let mut n = node("s", [0; 20], None);
-    n.streams = 1;
+    n.streams = vec![("ads", sha1(HELLO))];
     let p = write_temp("streams.wim", &with_tree(vec![n]));
     let out = text(&stdout(&["list", &p, "--files", "--json"]));
     assert!(
@@ -567,6 +574,29 @@ fn a_zero_hash_with_stream_entries_is_not_called_empty() {
     );
     let r = run(&["extract", &p, "--path", "s"]);
     assert_eq!(r.status.code(), Some(5), "{}", text(&r.stderr));
+}
+
+/// The layout a third-party writer (7-Zip) produces for a file with alternate streams: the entry's hash is zero and
+/// the data is the stream entry with no name (`docs/sources.md`, secondary).
+#[test]
+fn the_data_of_a_file_with_streams_is_its_unnamed_stream() {
+    let mut a = node("a", [0; 20], None);
+    a.streams = vec![("", sha1(HELLO)), ("ads", sha1(&inner()))];
+    let mut e = node("e", [0; 20], None);
+    e.streams = vec![("", [0; 20]), ("ads", sha1(HELLO))];
+    let mut d = node("d", [0; 20], Some(vec![]));
+    d.streams = vec![("ads", sha1(HELLO))];
+    let p = write_temp("unnamed.wim", &with_tree(vec![a, e, d]));
+    let out = text(&stdout(&["list", &p, "--files", "--json"]));
+    for want in [
+        row(r"\\a", "file", "11", &sha1(HELLO)),
+        row(r"\\e", "file", "0", &[0; 20]),
+        row(r"\\d", "dir", "0", &[0; 20]),
+    ] {
+        assert!(out.contains(&want), "{want}\n{out}");
+    }
+    assert_eq!(stdout(&["extract", &p, "--path", "a"]), HELLO);
+    assert_eq!(stdout(&["extract", &p, "--path", "e"]), b"");
 }
 
 fn two_images() -> Vec<u8> {
@@ -921,4 +951,31 @@ fn the_real_sample_lists_and_extracts() {
     let data = stdout(&["extract", &sample, "--path", &path]);
     assert_ne!(data, b"");
     assert_eq!(hex(&sha1(&data)), hash);
+}
+
+/// A file with alternate streams, as 7-Zip 26.00 writes it (a third-party writer: secondary evidence). The sample and
+/// its source tree are described in the library's `tests/sevenzip.rs`; skips when they are absent.
+#[test]
+fn the_seven_zip_sample_extracts_files_that_have_streams() {
+    let dir = std::env::var("WIMKIT_7Z_DIR")
+        .unwrap_or_else(|_| r"D:\data\wim-samples\sevenzip".to_string());
+    let wim = PathBuf::from(dir).join("full.wim");
+    if !wim.is_file() {
+        eprintln!("skipped: no 7-Zip sample at {}", wim.display());
+        return;
+    }
+    let wim = wim.to_str().unwrap();
+    assert_eq!(
+        stdout(&["extract", wim, "--path", "ads.txt"]),
+        b"main stream\n"
+    );
+    assert_eq!(stdout(&["extract", wim, "--path", "adsonly.txt"]), b"");
+    let out = text(&stdout(&["list", wim, "--files", "--json"]));
+    for want in [
+        row(r"\\ads.txt", "file", "12", &sha1(b"main stream\n")),
+        row(r"\\adsonly.txt", "file", "0", &[0; 20]),
+        row(r"\\dir1", "dir", "0", &[0; 20]),
+    ] {
+        assert!(out.contains(&want), "{want}\n{out}");
+    }
 }

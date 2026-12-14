@@ -508,6 +508,39 @@ fn streams_are_listed_and_skipped_to_the_next_sibling() {
 }
 
 #[test]
+fn data_hash_is_the_entry_hash_or_else_the_unnamed_stream() {
+    let hashed = |mut entry: Vec<u8>, fill: u8| {
+        put(&mut entry, 64, &[fill; 20]);
+        entry
+    };
+    let root = |entry: Vec<u8>| {
+        let mut bytes = block(&[], &[], &[]);
+        bytes.extend(entry);
+        bytes.extend([0; 8]);
+        let tree = Metadata::parse(&bytes).unwrap();
+        let root = tree.root();
+        (root.data_hash(), root.unnamed_stream().map(|s| s.hash()))
+    };
+    let named = stream("s", 1, 42);
+    let first = stream("", 2, 40);
+    let second = stream("", 3, 40);
+    // no streams: the entry's own, zero or not
+    assert_eq!(root(entry("", 0)), ([0; 20], None));
+    assert_eq!(root(hashed(entry("", 0), 9)), ([9; 20], None));
+    // a zero entry hash: the first unnamed stream, wherever it stands
+    let all = [named.clone(), first.clone(), second];
+    assert_eq!(
+        root(with_streams(entry("", 0), &all)),
+        ([2; 20], Some([2; 20]))
+    );
+    // a non-zero entry hash wins
+    let got = root(with_streams(hashed(entry("", 0), 9), &[first]));
+    assert_eq!(got, ([9; 20], Some([2; 20])));
+    // only named streams: nothing is guessed
+    assert_eq!(root(with_streams(entry("", 0), &[named])), ([0; 20], None));
+}
+
+#[test]
 fn a_last_stream_may_end_at_the_resource_end() {
     // length 38 and nothing after it: the padding to 40 is not required
     let mut bytes = block(&[], &[], &[]);
@@ -520,7 +553,7 @@ fn a_last_stream_may_end_at_the_resource_end() {
 }
 
 #[test]
-#[ignore = "wim.meta.streams: no real image seen has alternate streams, so the unnamed-stream rule is unknown"]
+#[ignore = "wim.meta.streams: no Microsoft-written image with alternate streams has been seen; tests/sevenzip.rs covers a third-party writer's"]
 fn unnamed_stream_rule_agrees_with_a_real_image() {}
 
 #[test]

@@ -14,7 +14,10 @@
 //!   bytes whose position is not settled, so they are exposed raw ([`DirEntry::union_bytes`]) and never
 //!   interpreted.
 //! - Alternate stream entries: the layout is the paper's (length 8, reserved 8, SHA-1 20, name length 2, name; a
-//!   38-byte base). They are taken to follow their directory entry, before its next sibling.
+//!   38-byte base). They are taken to follow their directory entry, before its next sibling. A third-party writer
+//!   (7-Zip) agrees, and for a file with alternate streams it leaves the entry's own hash all zero and puts the data
+//!   under a stream entry with an empty name ([`DirEntry::data_hash`]); no Microsoft-written image with streams has
+//!   been seen.
 //! - The next entry starts at this one's start plus its length rounded up to a multiple of 8. In the image every
 //!   length already is such a multiple.
 //! - A subdirectory offset of 0 means no children (the image's files all have 0).
@@ -315,10 +318,31 @@ impl<'a> DirEntry<'a> {
         self.last_write_time
     }
 
-    /// The SHA-1 of the file's data, the key into the lookup table.
+    /// The entry's own SHA-1 field, as stored. For a file with alternate streams it may be all zero while the data
+    /// is elsewhere: to find the data use [`DirEntry::data_hash`].
     #[must_use]
     pub const fn hash(&self) -> [u8; 20] {
         self.hash
+    }
+
+    /// The first stream entry with an empty name, if there is one.
+    #[must_use]
+    pub fn unnamed_stream(&self) -> Option<Stream<'a>> {
+        self.streams().find(|stream| stream.name.is_empty())
+    }
+
+    /// The SHA-1 of the file's data, the key into the lookup table: the entry's own hash, or, when that is all zero,
+    /// the hash of [`DirEntry::unnamed_stream`] (seen only from a third-party writer, module notes).
+    ///
+    /// All zero means there is no data, **unless** the entry has streams and none of them is unnamed: then where the
+    /// data is, if anywhere, is not known.
+    #[must_use]
+    pub fn data_hash(&self) -> [u8; 20] {
+        if self.hash != [0; 20] {
+            return self.hash;
+        }
+        self.unnamed_stream()
+            .map_or(self.hash, |stream| stream.hash)
     }
 
     /// The 12 bytes at offsets 84 to 95, uninterpreted (module notes).
